@@ -1,0 +1,144 @@
+name: Update libdave
+
+# Weekly check for new discord/libdave releases.
+# - new minor/patch in the pinned major -> opens (or updates) a single PR
+# - new major                           -> opens a notification issue only
+# Nothing is ever merged automatically.
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: update-libdave
+  cancel-in-progress: false
+
+env:
+  SUBMODULE: crates/libdave-sys/vendor/libdave
+  BRANCH: bot/libdave-update
+
+jobs:
+  update:
+    name: Check for libdave release
+    runs-on: ubuntu-latest
+    steps:
+      # BOT_TOKEN (PAT or GitHub App token) is needed for CI to run on the PR;
+      # PRs opened with the default GITHUB_TOKEN do not trigger other workflows.
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Init libdave submodule and fetch tags
+        run: |
+          git submodule update --init --filter=blob:none "$SUBMODULE"
+          git -C "$SUBMODULE" fetch --tags --force origin
+
+      - name: Find new release
+        id: detect
+        run: |
+          set -euo pipefail
+          tags() {
+            git -C "$SUBMODULE" tag --list 'v*/cpp' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+/cpp$' | sort -V
+          }
+
+          cur_tag=$(git -C "$SUBMODULE" tag --merged HEAD --list 'v*/cpp' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+/cpp$' | sort -V | tail -n1 || true)
+          if [ -z "$cur_tag" ]; then
+            echo "Pinned commit is not at or after any release tag; aborting."
+            exit 1
+          fi
+          cur=${cur_tag#v}; cur=${cur%/cpp}
+          cur_major=${cur%%.*}; rest=${cur#*.}; cur_minor=${rest%%.*}
+
+          latest_tag=$(tags | tail -n1)
+          latest=${latest_tag#v}; latest=${latest%/cpp}
+          latest_major=${latest%%.*}
+
+          # Newest release within the pinned major.
+          target_tag=$(tags | grep -E "^v${cur_major}\." | tail -n1)
+          target=${target_tag#v}; target=${target%/cpp}
+          rest=${target#*.}; target_minor=${rest%%.*}
+
+          {
+            echo "cur_tag=$cur_tag"
+            echo "target_tag=$target_tag"
+            echo "target=$target"
+            echo "latest=$latest"
+            echo "new_major=$([ "$latest_major" != "$cur_major" ] && echo true || echo false)"
+            echo "update=$([ "$target_tag" != "$cur_tag" ] && echo true || echo false)"
+            echo "bump=$([ "$target_minor" != "$cur_minor" ] && echo minor || echo patch)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open issue for new major release
+        if: steps.detect.outputs.new_major == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          LATEST: ${{ steps.detect.outputs.latest }}
+          CUR_TAG: ${{ steps.detect.outputs.cur_tag }}
+        run: |
+          title="libdave v${LATEST} released (major update, manual work needed)"
+          existing=$(gh issue list --state all --search "\"$title\" in:title" \
+            --json number --jq '.[0].number // empty')
+          if [ -z "$existing" ]; then
+            gh issue create --title "$title" --body \
+              "Upstream released a new major version of discord/libdave: v${LATEST}. This repo is pinned to ${CUR_TAG}. Major updates are not automated; review the upstream changelog and update by hand. https://github.com/discord/libdave/releases"
+          fi
+
+      - uses: actions/setup-node@v6
+        if: steps.detect.outputs.update == 'true'
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Bump submodule and package version
+        if: steps.detect.outputs.update == 'true'
+        env:
+          TARGET_TAG: ${{ steps.detect.outputs.target_tag }}
+          BUMP: ${{ steps.detect.outputs.bump }}
+        run: |
+          set -euo pipefail
+          git -C "$SUBMODULE" checkout --quiet "$TARGET_TAG"
+          npm ci
+          # Runs the "version" script, which syncs the Cargo manifests and lockfile.
+          npm version "$BUMP" --no-git-tag-version
+
+      - name: Open or update PR
+        if: steps.detect.outputs.update == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          branch: ${{ env.BRANCH }}
+          delete-branch: true
+          add-paths: |
+            crates/libdave-sys/vendor/libdave
+            package.json
+            package-lock.json
+            npm
+            Cargo.toml
+            Cargo.lock
+            crates/libdave/Cargo.toml
+          commit-message: "chore: update libdave to v${{ steps.detect.outputs.target }}"
+          title: "chore: update libdave to v${{ steps.detect.outputs.target }}"
+          body: |
+            Automated update of the vendored libdave submodule.
+
+            - From: `${{ steps.detect.outputs.cur_tag }}`
+            - To: `${{ steps.detect.outputs.target_tag }}`
+            - Version bump: ${{ steps.detect.outputs.bump }}
+            - [Upstream changes](https://github.com/discord/libdave/compare/${{ steps.detect.outputs.cur_tag }}...${{ steps.detect.outputs.target_tag }})
+
+            Check before merging:
+            - CI is green (build and upstream tests).
+            - Whether the new libdave needs matching `mlspp` / `nlohmann_json` pins.
+            - `npm run licenses` output, if third-party sources changed.
+
+            This PR is reused if a newer release appears before it is merged.
+          labels: dependencies
+          

@@ -8,6 +8,10 @@ Prebuilt Node.js bindings for Discord's official
 [libdave](https://github.com/discord/libdave) (DAVE end-to-end encryption for
 voice and video), written in Rust with [napi-rs](https://napi.rs).
 
+Bundles libdave **v1.3.0**. The pinned version is the `libdave` submodule in
+`crates/libdave-sys/vendor`, and it is kept up to date automatically (see
+[Updating libdave](#updating-libdave)).
+
 ```sh
 npm install @mineygg/libdave-rs
 ```
@@ -97,6 +101,27 @@ commands below. This publishes the npm packages and the `libdave-rs-sys` and
 npm version patch   # also bumps the platform packages and crates
 git push --follow-tags
 ```
+
+### Updating libdave
+
+The workflow `.github/workflows/update-libdave.yml` checks for new
+[discord/libdave](https://github.com/discord/libdave) releases every Monday
+(and on demand from the Actions tab).
+
+- **New minor or patch release:** it bumps the `libdave` submodule and the
+  package version, then opens a single pull request on `bot/libdave-update`.
+  If a newer release appears before that PR is merged, the same PR is updated.
+- **New major release:** it only opens an issue. Major updates are done by hand.
+- It never merges anything. Check that CI is green and whether the new libdave
+  needs matching `mlspp` or `nlohmann_json` pins before merging.
+
+For CI to run on the bot's PRs, add a `BOT_TOKEN` repository secret (a
+fine-grained token limited to this repository, with read and write access to
+contents, issues and pull requests). Also enable "Allow GitHub Actions to
+create and approve pull requests" under Settings, Actions, General.
+
+The "Bundles libdave" line near the top of this README is not updated by the
+bot, so edit it when you merge a bump.
 
 ## License
 

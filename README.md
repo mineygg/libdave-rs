@@ -105,7 +105,7 @@ git push --follow-tags
 ### Updating libdave
 
 The workflow `.github/workflows/update-libdave.yml` checks for new
-[discord/libdave](https://github.com/discord/libdave) releases every Monday
+[discord/libdave](https://github.com/discord/libdave) Runs every day at 09:00 UTC
 (and on demand from the Actions tab).
 
 - **New minor or patch release:** it bumps the `libdave` submodule and the

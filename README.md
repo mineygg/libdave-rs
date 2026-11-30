@@ -66,8 +66,9 @@ Each is published as `@mineygg-core/libdave-rs-<platform>`.
 | macOS         | `darwin-x64`     | `darwin-arm64`     |                        |                   |                   |                     |
 | Windows       | `win32-x64-msvc` | `win32-arm64-msvc` |                        |                   |                   |                     |
 
-The riscv64 binary is cross-compiled but not smoke tested in CI, because there
-is no official Node image for it.
+The riscv64 binary is smoke tested under QEMU with a Node build from
+[unofficial-builds](https://unofficial-builds.nodejs.org), since Node does not
+ship official riscv64 binaries.
 
 ## Layout
 

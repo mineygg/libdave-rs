@@ -30,20 +30,20 @@ jobs:
           - { platform: linux-x64-gnu,         target: x86_64-unknown-linux-gnu,       os: ubuntu-latest, zig: x86_64-unknown-linux-gnu.2.17,        docker: linux/amd64,  image: node:26-bookworm-slim }
           - { platform: linux-arm64-gnu,       target: aarch64-unknown-linux-gnu,      os: ubuntu-latest, zig: aarch64-unknown-linux-gnu.2.17,       docker: linux/arm64,  image: node:26-bookworm-slim }
           - { platform: linux-arm-gnueabihf,   target: armv7-unknown-linux-gnueabihf,  os: ubuntu-latest, zig: armv7-unknown-linux-gnueabihf.2.17,   docker: linux/arm/v7, image: node:22-bookworm-slim }
-          # ppc64le and s390x are official Node platforms. The s390x smoke test runs the official
-          # nodejs.org build inside ubuntu, because there is no s390x Node image to pull.
-          # Zig's minimum glibc is 2.19 on ppc64le and 2.27 on riscv64 (older versions leave it
-          # without libc headers). riscv64 has no official Node build, so it is not smoke tested.
+          # ppc64le and s390x are official Node platforms. s390x and riscv64 have no Node image to
+          # pull, so their smoke tests run a Node tarball (nodejs.org, or unofficial-builds for
+          # riscv64) inside ubuntu under QEMU. Zig's minimum glibc is 2.19 on ppc64le and 2.27 on
+          # riscv64 (older versions leave it without libc headers).
           - { platform: linux-ppc64-gnu,       target: powerpc64le-unknown-linux-gnu,  os: ubuntu-latest, zig: powerpc64le-unknown-linux-gnu.2.19,  docker: linux/ppc64le, image: node:22-bookworm-slim }
-          - { platform: linux-s390x-gnu,       target: s390x-unknown-linux-gnu,        os: ubuntu-latest, zig: s390x-unknown-linux-gnu.2.17,        docker: linux/s390x,   image: ubuntu:24.04, node_dist: linux-s390x }
-          - { platform: linux-riscv64-gnu,     target: riscv64gc-unknown-linux-gnu,    os: ubuntu-latest, zig: riscv64gc-unknown-linux-gnu.2.27 }
+          - { platform: linux-s390x-gnu,       target: s390x-unknown-linux-gnu,        os: ubuntu-latest, zig: s390x-unknown-linux-gnu.2.17,        docker: linux/s390x,   image: ubuntu:24.04, node_dist: linux-s390x, node_version: v22.12.0 }
+          - { platform: linux-riscv64-gnu,     target: riscv64gc-unknown-linux-gnu,    os: ubuntu-latest, zig: riscv64gc-unknown-linux-gnu.2.27, docker: linux/riscv64, image: ubuntu:24.04, node_dist: linux-riscv64, node_host: 'https://unofficial-builds.nodejs.org' }
           - { platform: linux-x64-musl,        target: x86_64-unknown-linux-musl,      os: ubuntu-latest, zig: x86_64-unknown-linux-musl,            docker: linux/amd64,  image: node:26-alpine }
           - { platform: linux-arm64-musl,      target: aarch64-unknown-linux-musl,     os: ubuntu-latest, zig: aarch64-unknown-linux-musl,           docker: linux/arm64,  image: node:26-alpine }
           - { platform: linux-arm-musleabihf,  target: armv7-unknown-linux-musleabihf, os: ubuntu-latest, zig: armv7-unknown-linux-musleabihf,       docker: linux/arm/v7, image: node:22-alpine }
           # ---- macOS ----
           - { platform: darwin-arm64,          target: aarch64-apple-darwin,           os: macos-latest,   smoke: true, js: true }
           - { platform: darwin-x64,            target: x86_64-apple-darwin,            os: macos-15-intel, smoke: true }
-          # ---- Windows (arm64 is cross-compiled, so it is not smoke tested) ----
+          # ---- Windows (arm64 is cross-compiled here and tested natively in ci.yml) ----
           - { platform: win32-x64-msvc,        target: x86_64-pc-windows-msvc,         os: windows-latest, smoke: true }
           - { platform: win32-arm64-msvc,      target: aarch64-pc-windows-msvc,        os: windows-latest }
     steps:
@@ -103,17 +103,29 @@ jobs:
           docker run --rm --platform ${{ matrix.docker }} -v "$PWD:/work" -w /work
           ${{ matrix.image }} node scripts/smoke.cjs ./libdave.${{ matrix.platform }}.node
 
-      # For platforms with no Node image: run the official nodejs.org build in a plain distro image.
-      - name: Smoke test (docker, official Node build)
+      # For platforms with no Node image: run a Node tarball in a plain distro image. Without a
+      # pinned node_version, the newest v22 build that has this platform is looked up.
+      - name: Smoke test (docker, Node tarball)
         if: matrix.node_dist
         env:
-          NODE_VERSION: v22.12.0
+          NODE_VERSION: ${{ matrix.node_version }}
           NODE_DIST: ${{ matrix.node_dist }}
+          NODE_HOST: ${{ matrix.node_host || 'https://nodejs.org' }}
         run: |
-          curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-${NODE_DIST}.tar.xz" \
+          base="$NODE_HOST/download/release"
+          if [ -z "$NODE_VERSION" ]; then
+            NODE_VERSION=$(curl -fsSL "$base/index.json" | jq -r --arg f "$NODE_DIST" \
+              '[.[] | select(.version | startswith("v22.")) | select(.files | index($f))][0].version')
+            if [ -z "$NODE_VERSION" ] || [ "$NODE_VERSION" = null ]; then
+              echo "no v22 build for $NODE_DIST at $base" >&2
+              exit 1
+            fi
+          fi
+          echo "Using Node $NODE_VERSION ($NODE_DIST) from $NODE_HOST"
+          curl -fsSL "$base/$NODE_VERSION/node-$NODE_VERSION-$NODE_DIST.tar.xz" \
             | tar -xJ -C "$RUNNER_TEMP"
           docker run --rm --platform ${{ matrix.docker }} \
-            -v "$PWD:/work" -v "$RUNNER_TEMP/node-${NODE_VERSION}-${NODE_DIST}:/node:ro" -w /work \
+            -v "$PWD:/work" -v "$RUNNER_TEMP/node-$NODE_VERSION-$NODE_DIST:/node:ro" -w /work \
             ${{ matrix.image }} /node/bin/node scripts/smoke.cjs ./libdave.${{ matrix.platform }}.node
 
       - uses: actions/upload-artifact@v7

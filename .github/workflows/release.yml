@@ -40,8 +40,8 @@ jobs:
         with:
           name: js-binding
       - run: npm run artifacts
-      - name: Require all ten binaries
-        run: test "$(find npm -name '*.node' | wc -l)" -eq 10
+      - name: Require all thirteen binaries
+        run: test "$(find npm -name '*.node' | wc -l)" -eq 13
       - run: npm run build:ts
       - run: cargo fetch --locked
       - name: Check license notices

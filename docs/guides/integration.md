@@ -38,7 +38,7 @@ The repository README lists these prebuilt targets:
 
 | Platform       | Architectures     |
 | -------------- | ----------------- |
-| Linux glibc    | x64, arm64, armv7 |
+| Linux glibc    | x64, arm64, armv7, ppc64le, s390x, riscv64 |
 | Linux musl     | x64, arm64, armv7 |
 | macOS          | x64, arm64        |
 | Windows (MSVC) | x64, arm64        |

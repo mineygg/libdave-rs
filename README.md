@@ -59,12 +59,15 @@ cargo add libdave-rs
 
 Each is published as `@mineygg-core/libdave-rs-<platform>`.
 
-| OS            | x64              | arm64              | armv7                  |
-| ------------- | ---------------- | ------------------ | ---------------------- |
-| Linux (glibc) | `linux-x64-gnu`  | `linux-arm64-gnu`  | `linux-arm-gnueabihf`  |
-| Linux (musl)  | `linux-x64-musl` | `linux-arm64-musl` | `linux-arm-musleabihf` |
-| macOS         | `darwin-x64`     | `darwin-arm64`     |                        |
-| Windows       | `win32-x64-msvc` | `win32-arm64-msvc` |                        |
+| OS            | x64              | arm64              | armv7                  | ppc64le            | s390x            | riscv64            |
+| ------------- | ---------------- | ------------------ | ---------------------- | ------------------ | ---------------- | ------------------ |
+| Linux (glibc) | `linux-x64-gnu`  | `linux-arm64-gnu`  | `linux-arm-gnueabihf`  | `linux-ppc64-gnu`  | `linux-s390x-gnu` | `linux-riscv64-gnu` |
+| Linux (musl)  | `linux-x64-musl` | `linux-arm64-musl` | `linux-arm-musleabihf` |                    |                  |                    |
+| macOS         | `darwin-x64`     | `darwin-arm64`     |                        |                    |                  |                    |
+| Windows       | `win32-x64-msvc` | `win32-arm64-msvc` |                        |                    |                  |                    |
+
+The riscv64 binary is cross-compiled but not smoke tested in CI, because there
+is no official Node image for it.
 
 ## Layout
 

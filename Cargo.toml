@@ -1,6 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/libdave-sys", "crates/libdave", "crates/libdave-node"]
+members = ["crates/libdave-sys", "crates/libdave", "crates/libdave-node", "crates/libdave-py"]
+# The Python extension is built with maturin (it needs platform-specific link flags), so a
+# plain `cargo build` / `cargo test` at the workspace root skips it.
+default-members = ["crates/libdave-sys", "crates/libdave", "crates/libdave-node"]
 
 [workspace.package]
 version = "0.3.0"

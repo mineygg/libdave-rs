@@ -126,7 +126,8 @@ jobs:
   test-pythons:
     name: python ${{ matrix.python }}
     needs: wheels
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest (26.04) has no CPython 3.9 builds for setup-python.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

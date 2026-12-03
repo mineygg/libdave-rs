@@ -63,13 +63,13 @@ pub struct EncryptStats {
 impl From<libdave_rs::EncryptorStats> for EncryptStats {
     fn from(s: libdave_rs::EncryptorStats) -> Self {
         Self {
-            success: s.encryptSuccessCount as u64,
-            failure: s.encryptFailureCount as u64,
-            passthrough: s.passthroughCount as u64,
-            missing_key: s.encryptMissingKeyCount as u64,
-            attempts: s.encryptAttempts as u64,
-            max_attempts: s.encryptMaxAttempts as u64,
-            duration: s.encryptDuration as u64,
+            success: s.encryptSuccessCount,
+            failure: s.encryptFailureCount,
+            passthrough: s.passthroughCount,
+            missing_key: s.encryptMissingKeyCount,
+            attempts: s.encryptAttempts,
+            max_attempts: s.encryptMaxAttempts,
+            duration: s.encryptDuration,
         }
     }
 }
@@ -100,13 +100,13 @@ pub struct DecryptStats {
 impl From<libdave_rs::DecryptorStats> for DecryptStats {
     fn from(s: libdave_rs::DecryptorStats) -> Self {
         Self {
-            success: s.decryptSuccessCount as u64,
-            failure: s.decryptFailureCount as u64,
-            passthrough: s.passthroughCount as u64,
-            missing_key: s.decryptMissingKeyCount as u64,
-            invalid_nonce: s.decryptInvalidNonceCount as u64,
-            attempts: s.decryptAttempts as u64,
-            duration: s.decryptDuration as u64,
+            success: s.decryptSuccessCount,
+            failure: s.decryptFailureCount,
+            passthrough: s.passthroughCount,
+            missing_key: s.decryptMissingKeyCount,
+            invalid_nonce: s.decryptInvalidNonceCount,
+            attempts: s.decryptAttempts,
+            duration: s.decryptDuration,
         }
     }
 }

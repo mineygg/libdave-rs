@@ -3,10 +3,17 @@
 import ast
 import inspect
 import pathlib
+import sys
 
 import pytest
 
 import libdave_rs._native as native
+
+# abi3 extension modules only expose `__text_signature__` from Python 3.10. Keyword arguments
+# work everywhere (test_basic.py uses them); this file just cannot introspect them on 3.9.
+pytestmark = pytest.mark.skipif(
+    sys.version_info < (3, 10), reason="abi3 text signatures need Python 3.10+"
+)
 
 STUB = pathlib.Path(native.__file__).with_name("_native.pyi")
 TREE = ast.parse(STUB.read_text())

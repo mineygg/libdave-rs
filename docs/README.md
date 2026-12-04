@@ -6,7 +6,7 @@ libdave-rs provides bindings for Discord's DAVE end-to-end encryption implementa
 | -------- | ---------------------- | ----------------------------- |
 | Node.js  | `@mineygg/libdave-rs`  | [Node.js docs](node/README.md)   |
 | Python   | `libdave-rs` (PyPI)    | [Python docs](python/README.md)  |
-| Rust     | `libdave-rs` (crates.io) | [Rust crate overview](rust.md) |
+| Rust     | `libdave-rs` (crates.io) | [Rust docs](rust/README.md)    |
 
 All three expose the same functionality at the same version. The Python API mirrors the Node.js API in `snake_case`.
 

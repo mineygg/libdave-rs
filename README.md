@@ -27,7 +27,7 @@ Separate documentation is kept for each language:
 
 - [Node.js docs](https://github.com/mineygg/libdave-rs/tree/main/docs/node)
 - [Python docs](https://github.com/mineygg/libdave-rs/tree/main/docs/python)
-- [Rust crate overview](https://github.com/mineygg/libdave-rs/blob/main/docs/rust.md)
+- [Rust docs](https://github.com/mineygg/libdave-rs/tree/main/docs/rust)
 
 Each includes a getting-started guide, API reference, and integration notes.
 

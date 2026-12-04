@@ -12,7 +12,7 @@ Documentation for **`libdave-rs`** on PyPI (import name `libdave_rs`), Python bi
 - [Types, statistics, failures, errors, and logging](api/types-and-logging.md)
 - [Integration notes and lifecycle](guides/integration.md)
 
-Looking for another language? See the [Node.js docs](../node/README.md) or the [Rust crate overview](../rust.md).
+Looking for another language? See the [Node.js docs](../node/README.md) or the [Rust docs](../rust/README.md).
 
 ## Scope and accuracy
 

@@ -77,6 +77,10 @@ compiler is needed. See [crates/libdave-py](crates/libdave-py) for the Python-sp
 
 ## Platforms
 
+The same 13 platforms are supported by both the Node.js and Python packages.
+
+### Node.js
+
 Each is published as `@mineygg-core/libdave-rs-<platform>`.
 
 | OS            | x64              | arm64              | armv7                  | ppc64le           | s390x             | riscv64             |
@@ -86,10 +90,21 @@ Each is published as `@mineygg-core/libdave-rs-<platform>`.
 | macOS         | `darwin-x64`     | `darwin-arm64`     |                        |                   |                   |                     |
 | Windows       | `win32-x64-msvc` | `win32-arm64-msvc` |                        |                   |                   |                     |
 
-The Python wheels cover the same 13 platforms (`manylinux`/`musllinux`/macOS/Windows tags).
 The riscv64 binary is smoke tested under QEMU with a Node build from
 [unofficial-builds](https://unofficial-builds.nodejs.org), since Node does not
 ship official riscv64 binaries.
+
+### Python
+
+One `abi3` wheel per platform covers CPython 3.9 and newer. The table shows the wheel
+compatibility tag each platform is built for.
+
+| OS            | x64              | arm64            | armv7            | ppc64le           | s390x            | riscv64           |
+| ------------- | ---------------- | ---------------- | ---------------- | ----------------- | ---------------- | ----------------- |
+| Linux (glibc) | `manylinux2014`  | `manylinux2014`  | `manylinux2014`  | `manylinux_2_19`  | `manylinux2014`  | `manylinux_2_27`  |
+| Linux (musl)  | `musllinux_1_2`  | `musllinux_1_2`  | `musllinux_1_2`  |                   |                  |                   |
+| macOS         | `macosx`         | `macosx`         |                  |                   |                  |                   |
+| Windows       | `win_amd64`      | `win_arm64`      |                  |                   |                  |                   |
 
 ## Layout
 

@@ -47,11 +47,12 @@ jobs:
           - { platform: linux-x64-gnu,       target: x86_64-unknown-linux-gnu,       os: ubuntu-latest, zig: true, compat: manylinux2014, native: true }
           - { platform: linux-arm64-gnu,     target: aarch64-unknown-linux-gnu,      os: ubuntu-latest, zig: true, compat: manylinux2014, docker: linux/arm64,   image: "python:3.12-slim" }
           - { platform: linux-arm-gnueabihf, target: armv7-unknown-linux-gnueabihf,  os: ubuntu-latest, zig: true, compat: manylinux2014, docker: linux/arm/v7,  image: "python:3.12-slim" }
-          # Zig's minimum glibc is 2.19 on ppc64le and 2.27 on riscv64 (see build.yml).
-          - { platform: linux-ppc64-gnu,     target: powerpc64le-unknown-linux-gnu,  os: ubuntu-latest, zig: true, compat: manylinux_2_19, docker: linux/ppc64le, image: "python:3.12-slim" }
+          # Zig's minimum glibc is 2.19 on ppc64le and 2.27 on riscv64 (see build.yml). Those are not
+          # baselines auditwheel defines, so maturin's own check is skipped and replaced below.
+          - { platform: linux-ppc64-gnu,     target: powerpc64le-unknown-linux-gnu,  os: ubuntu-latest, zig: true, compat: manylinux_2_19, auditwheel: skip, glibc: "2.19", docker: linux/ppc64le, image: "python:3.12-slim" }
           - { platform: linux-s390x-gnu,     target: s390x-unknown-linux-gnu,        os: ubuntu-latest, zig: true, compat: manylinux2014, docker: linux/s390x,   image: "python:3.12-slim" }
           # No official python image for riscv64: use ubuntu's python inside the container.
-          - { platform: linux-riscv64-gnu,   target: riscv64gc-unknown-linux-gnu,    os: ubuntu-latest, zig: true, compat: manylinux_2_27, docker: linux/riscv64, image: "ubuntu:24.04", prep: "apt-get update -qq && apt-get install -y -qq python3 python3-venv && python3 -m venv /tmp/v && . /tmp/v/bin/activate &&" }
+          - { platform: linux-riscv64-gnu,   target: riscv64gc-unknown-linux-gnu,    os: ubuntu-latest, zig: true, compat: manylinux_2_27, auditwheel: skip, glibc: "2.27", docker: linux/riscv64, image: "ubuntu:24.04", prep: "apt-get update -qq && apt-get install -y -qq python3 python3-venv && python3 -m venv /tmp/v && . /tmp/v/bin/activate &&" }
           # ---- Linux musl ----
           - { platform: linux-x64-musl,      target: x86_64-unknown-linux-musl,      os: ubuntu-latest, zig: true, compat: musllinux_1_2, docker: linux/amd64,   image: "python:3.12-alpine" }
           - { platform: linux-arm64-musl,    target: aarch64-unknown-linux-musl,     os: ubuntu-latest, zig: true, compat: musllinux_1_2, docker: linux/arm64,   image: "python:3.12-alpine" }
@@ -88,7 +89,8 @@ jobs:
         if: matrix.zig
         run: >
           maturin build --release --locked -m ${{ env.MANIFEST }}
-          --target ${{ matrix.target }} --zig --compatibility ${{ matrix.compat }} --out dist
+          --target ${{ matrix.target }} --zig --compatibility ${{ matrix.compat }}
+          ${{ matrix.auditwheel && format('--auditwheel {0}', matrix.auditwheel) || '' }} --out dist
 
       - name: Build wheel
         if: ${{ !matrix.zig }}
@@ -97,6 +99,24 @@ jobs:
       - name: Show wheel
         shell: bash
         run: ls -l dist
+
+      # What auditwheel would have checked: nothing but the C library is linked dynamically, and
+      # no glibc symbol is newer than the baseline in the wheel's tag.
+      - name: Check dependencies and glibc baseline (auditwheel skipped)
+        if: matrix.auditwheel == 'skip'
+        shell: bash
+        env:
+          LIMIT: ${{ matrix.glibc }}
+        run: |
+          mkdir unpacked && cd unpacked && unzip -q ../dist/*.whl
+          so=$(find . -name '_native*.so')
+          readelf -d "$so" | grep NEEDED
+          if readelf -d "$so" | grep NEEDED | grep -vE 'lib(c|m|dl|rt|pthread|util|resolv|gcc_s|stdc\+\+)\.so|ld-linux|ld64\.so'; then
+            echo "unexpected shared library dependency" >&2; exit 1
+          fi
+          newest=$(readelf -V "$so" | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)
+          echo "newest glibc symbol: $newest (baseline GLIBC_$LIMIT)"
+          [ "$(printf '%s\nGLIBC_%s\n' "$newest" "$LIMIT" | sort -V | tail -1)" = "GLIBC_$LIMIT" ]
 
       - name: Smoke test (native)
         if: matrix.native
@@ -226,7 +246,7 @@ jobs:
       - run: ls -l dist
       - name: Require 13 wheels and the sdist
         run: |
-          test "$(ls dist/*.whl | wc -l)" -eq 13
-          test "$(ls dist/*.tar.gz | wc -l)" -eq 1
+          test "$(find dist -name '*.whl' | wc -l)" -eq 13
+          test "$(find dist -name '*.tar.gz' | wc -l)" -eq 1
       - run: pip install twine
       - run: twine check --strict dist/*

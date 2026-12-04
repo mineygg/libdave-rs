@@ -96,8 +96,8 @@ jobs:
           path: dist
       - name: Require 13 wheels and the sdist
         run: |
-          test "$(ls dist/*.whl | wc -l)" -eq 13
-          test "$(ls dist/*.tar.gz | wc -l)" -eq 1
+          test "$(find dist -name '*.whl' | wc -l)" -eq 13
+          test "$(find dist -name '*.tar.gz' | wc -l)" -eq 1
       # PyPI normalises versions (`0.4.0-beta.1` becomes `0.4.0b1`), so compare them as versions.
       - name: Check that the tag matches the files
         run: |

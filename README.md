@@ -23,8 +23,13 @@ No compiler is needed.
 
 **[Read the full documentation](https://github.com/mineygg/libdave-rs/tree/main/docs)**
 
-The documentation includes the getting-started guide, Node.js API reference,
-class and type references, Rust crate overview, and integration notes.
+Separate documentation is kept for each language:
+
+- [Node.js docs](https://github.com/mineygg/libdave-rs/tree/main/docs/node)
+- [Python docs](https://github.com/mineygg/libdave-rs/tree/main/docs/python)
+- [Rust crate overview](https://github.com/mineygg/libdave-rs/blob/main/docs/rust.md)
+
+Each includes a getting-started guide, API reference, and integration notes.
 
 ## Usage
 

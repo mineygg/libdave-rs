@@ -51,4 +51,4 @@ This page deliberately avoids guessing method signatures that are not part of th
 cargo doc --no-deps --open
 ```
 
-For the Node.js binding reference, see [Node.js API](nodejs.md).
+For the binding references, see [Node.js API](node/api/nodejs.md) and the [Python API](python/api/python.md).

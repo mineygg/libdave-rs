@@ -54,12 +54,12 @@ Processes an MLS commit.
 
 `CommitOutcome` attributes:
 
-| Attribute           | Type              | Meaning                                                      |
-| ------------------- | ----------------- | ------------------------------------------------------------ |
-| `failed`            | `bool`            | The commit failed.                                           |
-| `ignored`           | `bool`            | The commit was ignored.                                      |
-| `roster`            | `list[str]`       | User IDs added, changed or removed by the commit.            |
-| `roster_signatures` | `dict[str, bytes]` | Signature key per ID; empty if the user was removed.        |
+| Attribute           | Type               | Meaning                                              |
+| ------------------- | ------------------ | ---------------------------------------------------- |
+| `failed`            | `bool`             | The commit failed.                                   |
+| `ignored`           | `bool`             | The commit was ignored.                              |
+| `roster`            | `list[str]`        | User IDs added, changed or removed by the commit.    |
+| `roster_signatures` | `dict[str, bytes]` | Signature key per ID; empty if the user was removed. |
 
 ### `process_welcome(welcome: bytes) -> WelcomeOutcome | None`
 
@@ -67,10 +67,10 @@ Processes a Welcome message. Returns `None` if it could not be processed.
 
 `WelcomeOutcome` attributes:
 
-| Attribute           | Type              | Meaning                              |
-| ------------------- | ----------------- | ------------------------------------ |
-| `roster`            | `list[str]`       | User IDs in the joined group.        |
-| `roster_signatures` | `dict[str, bytes]` | Signature key per ID.               |
+| Attribute           | Type               | Meaning                       |
+| ------------------- | ------------------ | ----------------------------- |
+| `roster`            | `list[str]`        | User IDs in the joined group. |
+| `roster_signatures` | `dict[str, bytes]` | Signature key per ID.         |
 
 ## Key material and identity
 

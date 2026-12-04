@@ -104,12 +104,12 @@ ship official riscv64 binaries.
 One `abi3` wheel per platform covers CPython 3.9 and newer. The table shows the wheel
 compatibility tag each platform is built for.
 
-| OS            | x64              | arm64            | armv7            | ppc64le           | s390x            | riscv64           |
-| ------------- | ---------------- | ---------------- | ---------------- | ----------------- | ---------------- | ----------------- |
-| Linux (glibc) | `manylinux2014`  | `manylinux2014`  | `manylinux2014`  | `manylinux_2_19`  | `manylinux2014`  | `manylinux_2_27`  |
-| Linux (musl)  | `musllinux_1_2`  | `musllinux_1_2`  | `musllinux_1_2`  |                   |                  |                   |
-| macOS         | `macosx`         | `macosx`         |                  |                   |                  |                   |
-| Windows       | `win_amd64`      | `win_arm64`      |                  |                   |                  |                   |
+| OS            | x64             | arm64           | armv7           | ppc64le          | s390x           | riscv64          |
+| ------------- | --------------- | --------------- | --------------- | ---------------- | --------------- | ---------------- |
+| Linux (glibc) | `manylinux2014` | `manylinux2014` | `manylinux2014` | `manylinux_2_19` | `manylinux2014` | `manylinux_2_27` |
+| Linux (musl)  | `musllinux_1_2` | `musllinux_1_2` | `musllinux_1_2` |                  |                 |                  |
+| macOS         | `macosx`        | `macosx`        |                 |                  |                 |                  |
+| Windows       | `win_amd64`     | `win_arm64`     |                 |                  |                 |                  |
 
 ## Layout
 

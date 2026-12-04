@@ -18,7 +18,7 @@ cargo add libdave-rs
 
 | Feature            | Default | Meaning                                                                                       |
 | ------------------ | ------- | --------------------------------------------------------------------------------------------- |
-| `vendored-openssl` | yes     | Build OpenSSL from source. Disable it to link a system OpenSSL 3.0 or newer instead.         |
+| `vendored-openssl` | yes     | Build OpenSSL from source. Disable it to link a system OpenSSL 3.0 or newer instead.          |
 | `persistent-keys`  | no      | Enable libdave's on-disk persistent signature keys (Keychain, CNG, or key files by platform). |
 
 To link a system OpenSSL, turn the default features off:

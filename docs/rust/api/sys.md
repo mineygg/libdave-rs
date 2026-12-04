@@ -10,10 +10,10 @@ cargo add libdave-rs-sys
 
 ## Features
 
-| Feature            | Default | Meaning                                                                    |
-| ------------------ | ------- | -------------------------------------------------------------------------- |
-| `vendored-openssl` | yes     | Build OpenSSL from source. Disable to link a system OpenSSL 3.0 or newer.  |
-| `persistent-keys`  | no      | Enable libdave's on-disk persistent signature keys.                        |
+| Feature            | Default | Meaning                                                                   |
+| ------------------ | ------- | ------------------------------------------------------------------------- |
+| `vendored-openssl` | yes     | Build OpenSSL from source. Disable to link a system OpenSSL 3.0 or newer. |
+| `persistent-keys`  | no      | Enable libdave's on-disk persistent signature keys.                       |
 
 `libdave-rs` forwards both features. It depends on the sys crate with default features off and re-enables `vendored-openssl` through its own default.
 
@@ -41,6 +41,7 @@ Everything is `unsafe` to call. Names follow the C header.
 `DAVESessionHandle`, `DAVECommitResultHandle`, `DAVEWelcomeResultHandle`, `DAVEKeyRatchetHandle`, `DAVEEncryptorHandle`, `DAVEDecryptorHandle`.
 
 **Constants** (`u32` aliases):
+
 - `DAVECodec`: `DAVE_CODEC_UNKNOWN` to `DAVE_CODEC_AV1` (0 to 6).
 - `DAVEMediaType`: `DAVE_MEDIA_TYPE_AUDIO` (0), `DAVE_MEDIA_TYPE_VIDEO` (1).
 - `DAVEEncryptorResultCode`: `DAVE_ENCRYPTOR_RESULT_CODE_SUCCESS` (0), `..._ENCRYPTION_FAILURE`, `..._MISSING_KEY_RATCHET`, `..._MISSING_CRYPTOR`, `..._TOO_MANY_ATTEMPTS`.
@@ -52,6 +53,7 @@ Everything is `unsafe` to call. Names follow the C header.
 **Stats structs:** `DAVEEncryptorStats` and `DAVEDecryptorStats` (`#[repr(C)]`, all `u64`). These are what `libdave_rs::EncryptorStats` and `DecryptorStats` alias.
 
 **Functions**, grouped:
+
 - Version and memory: `daveMaxSupportedProtocolVersion`, `daveFree`.
 - Session: `daveSessionCreate`, `daveSessionDestroy`, `daveSessionInit`, `daveSessionReset`, `daveSessionSetProtocolVersion`, `daveSessionGetProtocolVersion`, `daveSessionGetLastEpochAuthenticator`, `daveSessionSetExternalSender`, `daveSessionAddRecognizedUser`, `daveSessionRemoveRecognizedUser`, `daveSessionProcessProposals`, `daveSessionProcessCommit`, `daveSessionProcessWelcome`, `daveSessionGetMarshalledKeyPackage`, `daveSessionGetKeyRatchet`, `daveSessionGetPairwiseFingerprint`.
 - Key ratchet: `daveKeyRatchetDestroy`.

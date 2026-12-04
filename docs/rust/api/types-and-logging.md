@@ -61,12 +61,12 @@ The fields mirror counters reported by libdave. The wrapper does not define unit
 
 ## Result types
 
-| Type              | Fields                                                                    | Returned by                                |
-| ----------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
-| `CommitResult`    | `ready: bool`, `failed: bool`                                             | `SessionManager::on_mls_commit`            |
-| `WelcomeResult`   | `ready: bool`                                                             | `SessionManager::on_mls_welcome`           |
-| `CommitOutcome`   | `failed`, `ignored`, `roster: Vec<u64>`, `roster_signatures: BTreeMap<u64, Vec<u8>>` | `Session::process_commit`      |
-| `WelcomeOutcome`  | `roster: Vec<u64>`, `roster_signatures: BTreeMap<u64, Vec<u8>>`           | `Session::process_welcome`                 |
+| Type             | Fields                                                                               | Returned by                      |
+| ---------------- | ------------------------------------------------------------------------------------ | -------------------------------- |
+| `CommitResult`   | `ready: bool`, `failed: bool`                                                        | `SessionManager::on_mls_commit`  |
+| `WelcomeResult`  | `ready: bool`                                                                        | `SessionManager::on_mls_welcome` |
+| `CommitOutcome`  | `failed`, `ignored`, `roster: Vec<u64>`, `roster_signatures: BTreeMap<u64, Vec<u8>>` | `Session::process_commit`        |
+| `WelcomeOutcome` | `roster: Vec<u64>`, `roster_signatures: BTreeMap<u64, Vec<u8>>`                      | `Session::process_welcome`       |
 
 See [SessionManager](session-manager.md) and [Session](session.md) for the meaning of each field.
 

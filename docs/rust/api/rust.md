@@ -50,19 +50,19 @@ Returns the highest DAVE protocol version supported by the linked libdave.
 
 The Node.js package uses `camelCase` and Python uses `snake_case`. The Rust names are `snake_case` like Python's, with a few differences.
 
-| Node.js / Python                         | Rust                                              |
-| ---------------------------------------- | ------------------------------------------------- |
-| `getMarshalledKeyPackage()`              | `marshalled_key_package()` (no `get_` prefix)     |
-| `getKeyRatchet(id)`                      | `Session::key_ratchet(id)`                        |
-| `getLastEpochAuthenticator()`            | `Session::last_epoch_authenticator()`             |
-| `getPairwiseFingerprint(v, id)`          | `Session::pairwise_fingerprint(v, id)` or `request_pairwise_fingerprint` |
-| `getMaxCiphertextByteSize(m, n)`         | `Encryptor::max_ciphertext_size(m, n)`            |
-| `getMaxPlaintextByteSize(m, n)`          | `Decryptor::max_plaintext_size(m, n)`             |
-| `getStats(m)`                            | `stats(m)`                                        |
-| `passthroughMode` (getter)               | `is_passthrough_mode()`                           |
-| `manager.assignSsrcCodec(ssrc, codec)`   | `manager.encryptor_mut().assign_ssrc_to_codec(ssrc, codec)` |
-| `manager.getEncryptStats(m)`             | `manager.encryptor_mut().stats(m)`                |
-| `manager.getLastEpochAuthenticator()`    | `manager.session().last_epoch_authenticator()`    |
-| `takeFailures()` queue (max 64)          | `FailureHandler` callback you provide             |
-| `encrypt`/`decrypt` return `null`/`None` on failure | `Err(Error)`                           |
-| `destroy()`                              | drop the value                                    |
+| Node.js / Python                                    | Rust                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------ |
+| `getMarshalledKeyPackage()`                         | `marshalled_key_package()` (no `get_` prefix)                            |
+| `getKeyRatchet(id)`                                 | `Session::key_ratchet(id)`                                               |
+| `getLastEpochAuthenticator()`                       | `Session::last_epoch_authenticator()`                                    |
+| `getPairwiseFingerprint(v, id)`                     | `Session::pairwise_fingerprint(v, id)` or `request_pairwise_fingerprint` |
+| `getMaxCiphertextByteSize(m, n)`                    | `Encryptor::max_ciphertext_size(m, n)`                                   |
+| `getMaxPlaintextByteSize(m, n)`                     | `Decryptor::max_plaintext_size(m, n)`                                    |
+| `getStats(m)`                                       | `stats(m)`                                                               |
+| `passthroughMode` (getter)                          | `is_passthrough_mode()`                                                  |
+| `manager.assignSsrcCodec(ssrc, codec)`              | `manager.encryptor_mut().assign_ssrc_to_codec(ssrc, codec)`              |
+| `manager.getEncryptStats(m)`                        | `manager.encryptor_mut().stats(m)`                                       |
+| `manager.getLastEpochAuthenticator()`               | `manager.session().last_epoch_authenticator()`                           |
+| `takeFailures()` queue (max 64)                     | `FailureHandler` callback you provide                                    |
+| `encrypt`/`decrypt` return `null`/`None` on failure | `Err(Error)`                                                             |
+| `destroy()`                                         | drop the value                                                           |

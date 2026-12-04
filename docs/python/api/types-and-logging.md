@@ -43,22 +43,22 @@ The fields mirror counters reported by libdave. The wrapper does not define unit
 
 ## MLS result and failure objects
 
-| Class              | Attributes                                                                  |
-| ------------------ | --------------------------------------------------------------------------- |
-| `MlsCommitResult`  | `ready: bool`, `failed: bool`                                               |
-| `MlsWelcomeResult` | `ready: bool`                                                               |
-| `MlsFailure`       | `source: str`, `reason: str`                                                |
+| Class              | Attributes                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `MlsCommitResult`  | `ready: bool`, `failed: bool`                                                               |
+| `MlsWelcomeResult` | `ready: bool`                                                                               |
+| `MlsFailure`       | `source: str`, `reason: str`                                                                |
 | `CommitOutcome`    | `failed: bool`, `ignored: bool`, `roster: list[str]`, `roster_signatures: dict[str, bytes]` |
-| `WelcomeOutcome`   | `roster: list[str]`, `roster_signatures: dict[str, bytes]`                  |
+| `WelcomeOutcome`   | `roster: list[str]`, `roster_signatures: dict[str, bytes]`                                  |
 
 `take_failures()` on `Session` and `SessionManager` drains the queued failure list. The queue retains at most 64 recent entries, dropping the oldest entry when full.
 
 ## Errors
 
-| Exception        | Base          | Raised when                                                       |
-| ---------------- | ------------- | ----------------------------------------------------------------- |
-| `DaveError`      | `Exception`   | libdave reports a failure.                                        |
-| `DestroyedError` | `DaveError`   | An object is used after `destroy()` or after leaving its `with` block. |
+| Exception        | Base        | Raised when                                                            |
+| ---------------- | ----------- | ---------------------------------------------------------------------- |
+| `DaveError`      | `Exception` | libdave reports a failure.                                             |
+| `DestroyedError` | `DaveError` | An object is used after `destroy()` or after leaving its `with` block. |
 
 Invalid arguments raise `ValueError` (for example an out-of-range `MediaType`, or an ID that is not an unsigned 64-bit integer) or `TypeError`.
 

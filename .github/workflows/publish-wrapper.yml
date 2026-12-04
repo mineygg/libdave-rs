@@ -1,0 +1,70 @@
+name: Publish libdave-rs wrapper
+
+# Publishes the unscoped `libdave-rs` npm package. It re-exports `@mineygg/libdave-rs` and has
+# the same version, with an exact dependency on that version.
+#
+# - Called from release.yml after every tagged release.
+# - Run by hand to pin one or more versions (for example to backfill older releases), or leave
+#   `versions` empty to use the latest published `@mineygg/libdave-rs`.
+#
+# Requires the `NPM_TOKEN` repository secret.
+
+on:
+  workflow_call:
+    inputs:
+      versions:
+        description: Comma-separated versions of @mineygg/libdave-rs. Empty means the latest.
+        type: string
+        default: ""
+      dist-tag:
+        description: npm dist-tag, or auto
+        type: string
+        default: auto
+      dry-run:
+        type: boolean
+        default: false
+    secrets:
+      NPM_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: Comma-separated versions of @mineygg/libdave-rs (empty = latest published)
+        type: string
+        default: ""
+      dist-tag:
+        description: "npm dist-tag. auto: latest if newer than the current latest, legacy if older, next for prereleases"
+        type: string
+        default: auto
+      dry-run:
+        description: Build and test only, do not publish
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-wrapper
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish libdave-rs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+      - name: Publish
+        run: >
+          node scripts/publish-wrapper.mjs
+          --versions "$VERSIONS"
+          --dist-tag "$DIST_TAG"
+          ${{ inputs.dry-run && '--dry-run' || '' }}
+        env:
+          VERSIONS: ${{ inputs.versions }}
+          DIST_TAG: ${{ inputs.dist-tag }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

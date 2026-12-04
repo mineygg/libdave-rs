@@ -16,6 +16,9 @@ Bundles libdave **v1.3.0**. The pinned version is the `libdave` submodule in
 npm install @mineygg/libdave-rs
 ```
 
+The same package is also published without the scope as
+[`libdave-rs`](https://www.npmjs.com/package/libdave-rs), at the same version.
+
 npm installs only the binary for your machine, through `optionalDependencies`.
 No compiler is needed.
 

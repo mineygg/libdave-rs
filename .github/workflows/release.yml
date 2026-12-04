@@ -1,6 +1,7 @@
 name: Release
 
-# Pushing a `v<version>` tag publishes to npm, crates.io and PyPI, all with the same version.
+# Pushing a `v<version>` tag publishes to npm (`@mineygg/libdave-rs` and the `libdave-rs` alias),
+# crates.io and PyPI, all with the same version.
 # Requires the `NPM_TOKEN` and `CARGO_REGISTRY_TOKEN` repository secrets. PyPI uses trusted
 # publishing (https://docs.pypi.org/trusted-publishers/): register this repository and the
 # `release.yml` workflow for the `libdave-rs` project there. A `PYPI_API_TOKEN` secret is used
@@ -60,6 +61,15 @@ jobs:
       - run: npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # Publishes the unscoped `libdave-rs` alias, pinned to the version just released.
+  publish-wrapper:
+    name: Publish libdave-rs wrapper
+    needs: [publish]
+    uses: ./.github/workflows/publish-wrapper.yml
+    with:
+      versions: ${{ github.ref_name }}
+    secrets: inherit
 
   publish-crates:
     name: Publish to crates.io

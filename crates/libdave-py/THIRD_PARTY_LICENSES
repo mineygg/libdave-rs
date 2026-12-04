@@ -1231,7 +1231,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-pyo3 0.28.3 (Rust crate)
+pyo3 0.29.3 (Rust crate)
 MIT OR Apache-2.0. https://github.com/pyo3/pyo3
 ==============================================================================
 
@@ -1443,7 +1443,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-pyo3-ffi 0.28.3 (Rust crate)
+pyo3-ffi 0.29.3 (Rust crate)
 MIT OR Apache-2.0. https://github.com/pyo3/pyo3
 ==============================================================================
 

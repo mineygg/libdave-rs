@@ -29,12 +29,16 @@ from ._native import (
     max_supported_protocol_version,
 )
 
+#: The name the Node bindings use for :class:`SessionManager`.
+DaveSessionManager = SessionManager
+
 __version__: str = _native.__version__
 
 __all__ = [
     "Codec",
     "CommitOutcome",
     "DaveError",
+    "DaveSessionManager",
     "DecryptStats",
     "Decryptor",
     "DestroyedError",

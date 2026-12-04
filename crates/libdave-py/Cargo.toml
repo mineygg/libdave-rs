@@ -17,8 +17,9 @@ doctest = false
 
 [dependencies]
 libdave-rs = { path = "../libdave" }
-# abi3: one wheel per platform covers every CPython >= 3.9.
-pyo3 = { version = "0.28", features = ["abi3-py39"] }
+# abi3: one wheel per platform covers every CPython >= 3.9. `generate-import-lib` lets the
+# Windows arm64 wheel be cross-compiled without an arm64 Python on the build machine.
+pyo3 = { version = "0.28", features = ["abi3-py39", "generate-import-lib"] }
 
 [lints]
 workspace = true

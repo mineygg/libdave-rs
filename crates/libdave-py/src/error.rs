@@ -55,7 +55,7 @@ pub(crate) fn destroy<T: Send>(py: Python<'_>, cell: &Mutex<Option<T>>) {
 }
 
 /// Accepts a snowflake as an `int` or a decimal `str`.
-pub(crate) fn snowflake(value: &Bound<'_, PyAny>, what: &str) -> PyResult<u64> {
+pub(crate) fn parse_snowflake(value: &Bound<'_, PyAny>, what: &str) -> PyResult<u64> {
     let invalid = || PyValueError::new_err(format!("{what} must be an unsigned 64-bit integer"));
     if let Ok(number) = value.extract::<u64>() {
         return Ok(number);
@@ -67,7 +67,7 @@ pub(crate) fn snowflake(value: &Bound<'_, PyAny>, what: &str) -> PyResult<u64> {
 }
 
 /// libdave identifies users by decimal strings; accept an `int` too.
-pub(crate) fn user_id(value: &Bound<'_, PyAny>) -> PyResult<String> {
+pub(crate) fn parse_user_id(value: &Bound<'_, PyAny>) -> PyResult<String> {
     if let Ok(number) = value.extract::<u64>() {
         return Ok(number.to_string());
     }

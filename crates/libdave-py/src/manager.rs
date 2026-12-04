@@ -4,8 +4,10 @@ use pyo3::prelude::*;
 use pyo3::pybacked::PyBackedBytes;
 use pyo3::types::PyBytes;
 
-use crate::error::{destroy, parse_codec, parse_media_type, snowflake, to_py, user_id, with};
-use crate::session::wait_fingerprint;
+use crate::error::{
+    destroy, parse_codec, parse_media_type, parse_snowflake, parse_user_id, to_py, with,
+};
+use crate::session::{fingerprint_future, running_loop, wait_fingerprint};
 use crate::types::{
     DecryptStats, EncryptStats, Failures, MlsCommitResult, MlsFailure, MlsWelcomeResult,
 };
@@ -22,8 +24,8 @@ pub struct SessionManager {
 impl SessionManager {
     #[new]
     fn new(self_user_id: &Bound<'_, PyAny>, group_id: &Bound<'_, PyAny>) -> PyResult<Self> {
-        let me = user_id(self_user_id)?;
-        let group = snowflake(group_id, "group_id")?;
+        let me = parse_user_id(self_user_id)?;
+        let group = parse_snowflake(group_id, "group_id")?;
         let failures = Failures::default();
         let manager =
             libdave_rs::SessionManager::new(me, group, Some(failures.handler())).map_err(to_py)?;
@@ -43,13 +45,13 @@ impl SessionManager {
         with(py, &self.inner, "SessionManager", |m| m.protocol_version())
     }
 
-    fn add_user(&self, py: Python<'_>, user: &Bound<'_, PyAny>) -> PyResult<()> {
-        let id = user_id(user)?;
+    fn add_user(&self, py: Python<'_>, user_id: &Bound<'_, PyAny>) -> PyResult<()> {
+        let id = parse_user_id(user_id)?;
         with(py, &self.inner, "SessionManager", |m| m.add_user(&id))?.map_err(to_py)
     }
 
-    fn remove_user(&self, py: Python<'_>, user: &Bound<'_, PyAny>) -> PyResult<()> {
-        let id = user_id(user)?;
+    fn remove_user(&self, py: Python<'_>, user_id: &Bound<'_, PyAny>) -> PyResult<()> {
+        let id = parse_user_id(user_id)?;
         with(py, &self.inner, "SessionManager", |m| m.remove_user(&id))?.map_err(to_py)
     }
 
@@ -151,7 +153,7 @@ impl SessionManager {
         Ok(PyBytes::new(py, &bytes))
     }
 
-    fn assign_ssrc_to_codec(&self, py: Python<'_>, ssrc: u32, codec: i64) -> PyResult<()> {
+    fn assign_ssrc_codec(&self, py: Python<'_>, ssrc: u32, codec: i64) -> PyResult<()> {
         let codec = parse_codec(codec)?;
         with(py, &self.inner, "SessionManager", |m| {
             m.encryptor_mut().assign_ssrc_to_codec(ssrc, codec)
@@ -178,11 +180,11 @@ impl SessionManager {
     fn decrypt<'py>(
         &self,
         py: Python<'py>,
-        user: &Bound<'_, PyAny>,
         media_type: i64,
+        user_id: &Bound<'_, PyAny>,
         frame: PyBackedBytes,
     ) -> PyResult<Option<Bound<'py, PyBytes>>> {
-        let id = user_id(user)?;
+        let id = parse_user_id(user_id)?;
         let media = parse_media_type(media_type)?;
         let out = with(py, &self.inner, "SessionManager", |m| {
             m.decrypt(&id, media, &frame)
@@ -200,10 +202,10 @@ impl SessionManager {
     fn get_decrypt_stats(
         &self,
         py: Python<'_>,
-        user: &Bound<'_, PyAny>,
+        user_id: &Bound<'_, PyAny>,
         media_type: i64,
     ) -> PyResult<Option<DecryptStats>> {
-        let id = user_id(user)?;
+        let id = parse_user_id(user_id)?;
         let media = parse_media_type(media_type)?;
         let stats = with(py, &self.inner, "SessionManager", |m| {
             m.decryptor_stats(&id, media)
@@ -218,18 +220,33 @@ impl SessionManager {
         Ok(PyBytes::new(py, &bytes))
     }
 
-    /// Pairwise identity fingerprint with `user`. Blocks with the GIL released; from asyncio
-    /// use `await asyncio.to_thread(manager.get_pairwise_fingerprint, ...)`.
+    /// Derives the identity fingerprint shared with `user_id`. Awaitable, see
+    /// `Session.get_pairwise_fingerprint`. (Not available on the Node manager.)
     fn get_pairwise_fingerprint<'py>(
         &self,
         py: Python<'py>,
-        protocol_version: u16,
-        user: &Bound<'_, PyAny>,
-    ) -> PyResult<Bound<'py, PyBytes>> {
-        let id = user_id(user)?;
+        version: u16,
+        user_id: &Bound<'_, PyAny>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let id = parse_user_id(user_id)?;
+        let event_loop = running_loop(py)?;
         let receiver = with(py, &self.inner, "SessionManager", |m| {
-            m.session()
-                .request_pairwise_fingerprint(protocol_version, &id)
+            m.session().request_pairwise_fingerprint(version, &id)
+        })?
+        .map_err(to_py)?;
+        fingerprint_future(py, event_loop, receiver)
+    }
+
+    /// Blocking form of `get_pairwise_fingerprint`; releases the GIL while it waits.
+    fn get_pairwise_fingerprint_sync<'py>(
+        &self,
+        py: Python<'py>,
+        version: u16,
+        user_id: &Bound<'_, PyAny>,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let id = parse_user_id(user_id)?;
+        let receiver = with(py, &self.inner, "SessionManager", |m| {
+            m.session().request_pairwise_fingerprint(version, &id)
         })?
         .map_err(to_py)?;
         wait_fingerprint(py, receiver)

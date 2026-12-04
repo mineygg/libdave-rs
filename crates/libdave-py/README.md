@@ -25,8 +25,13 @@ with dave.SessionManager(self_user_id=42, group_id=1234567890) as manager:
     # ...feed the voice-gateway opcodes into the on_* methods...
 
     frame = manager.encrypt(MediaType.AUDIO, ssrc, opus_frame)   # bytes, or None
-    plain = manager.decrypt(43, MediaType.AUDIO, wire_frame)     # bytes, or None
+    plain = manager.decrypt(MediaType.AUDIO, 43, wire_frame)     # bytes, or None
 ```
+
+Everything the Node package exports exists here under the same name in snake_case, with the
+same parameters in the same order (`DaveSessionManager` is the Node name for `SessionManager`;
+both work). `scripts/check-parity.py` enforces this in CI. Python adds context managers
+(`with ...:`), `bytearray` inputs and `int` ids on top.
 
 `SessionManager` implements the gateway bookkeeping (transitions, epochs, per-user
 ratchets). `Session`, `Encryptor`, `Decryptor` and `KeyRatchet` are the lower-level
@@ -40,8 +45,10 @@ building blocks it is made of.
 - **Threads and the GIL.** Every native call releases the GIL, so encrypting audio on one
   thread never stalls the rest of your program. Objects are thread-safe: calls on the same
   object are serialised, calls on different objects run in parallel.
-- **asyncio.** Calls are fast and non-blocking apart from `get_pairwise_fingerprint`, which
-  waits for libdave's worker thread. Use `await asyncio.to_thread(session.get_pairwise_fingerprint, ...)`.
+- **asyncio.** Every call is fast and non-blocking except the fingerprint, which libdave
+  derives on a worker thread. Like the Promise in the Node bindings,
+  `await session.get_pairwise_fingerprint(version, user_id)` is awaitable and needs a running
+  event loop; `get_pairwise_fingerprint_sync` blocks (with the GIL released) for use elsewhere.
 - **Errors.** Bad arguments raise `ValueError`/`TypeError`. libdave failures raise
   `DaveError`. Using an object after `destroy()` (or after leaving its `with` block) raises
   `DestroyedError`, a `DaveError` subclass. `SessionManager.encrypt/decrypt` return `None`

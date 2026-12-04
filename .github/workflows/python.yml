@@ -1,35 +1,19 @@
 name: Python wheels
 
-# Builds the Python bindings (crates/libdave-py) into abi3 wheels for every supported platform,
-# smoke-tests each one, and checks the sdist. Reusable from release.yml.
+# Builds the Python bindings (crates/libdave-py) into abi3 wheels for the same 13 platforms as
+# the Node addon, smoke-tests every one, checks the sdist, and verifies the Python API still
+# matches the Node API. Called from ci.yml and release.yml; can also be run by hand.
 #
-# Linux wheels are cross-compiled with zig against glibc 2.17 / musl, like the Node addon in
-# build.yml, so no manylinux container (and its old compiler) is involved.
+# Linux wheels are cross-compiled with zig against the same glibc baselines as build.yml, so
+# no manylinux container (and its old compiler) is involved.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "crates/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/python.yml"
-  pull_request:
-    paths:
-      - "crates/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/python.yml"
   workflow_dispatch:
   workflow_call:
     inputs:
       retention-days:
         type: number
         default: 7
-
-concurrency:
-  group: python-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -41,6 +25,17 @@ env:
   MANIFEST: crates/libdave-py/Cargo.toml
 
 jobs:
+  # Everything Node exports must exist in Python too (names, parameters, async-ness).
+  parity:
+    name: node/python parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python scripts/check-parity.py
+
   wheels:
     name: wheel ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
@@ -48,16 +43,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # ---- Linux (zig cross-compilation from x64) ----
-          - { platform: linux-x64-gnu,     target: x86_64-unknown-linux-gnu,   os: ubuntu-latest, zig: true, compat: manylinux2014, native: true }
-          - { platform: linux-arm64-gnu,   target: aarch64-unknown-linux-gnu,  os: ubuntu-latest, zig: true, compat: manylinux2014, docker: linux/arm64, image: "python:3.12-slim" }
-          - { platform: linux-x64-musl,    target: x86_64-unknown-linux-musl,  os: ubuntu-latest, zig: true, compat: musllinux_1_2,  docker: linux/amd64, image: "python:3.12-alpine" }
-          - { platform: linux-arm64-musl,  target: aarch64-unknown-linux-musl, os: ubuntu-latest, zig: true, compat: musllinux_1_2,  docker: linux/arm64, image: "python:3.12-alpine" }
+          # ---- Linux gnu: zig cross-compiles from x64; `compat` is the glibc baseline ----
+          - { platform: linux-x64-gnu,       target: x86_64-unknown-linux-gnu,       os: ubuntu-latest, zig: true, compat: manylinux2014, native: true }
+          - { platform: linux-arm64-gnu,     target: aarch64-unknown-linux-gnu,      os: ubuntu-latest, zig: true, compat: manylinux2014, docker: linux/arm64,   image: "python:3.12-slim" }
+          - { platform: linux-arm-gnueabihf, target: armv7-unknown-linux-gnueabihf,  os: ubuntu-latest, zig: true, compat: manylinux2014, docker: linux/arm/v7,  image: "python:3.12-slim" }
+          # Zig's minimum glibc is 2.19 on ppc64le and 2.27 on riscv64 (see build.yml).
+          - { platform: linux-ppc64-gnu,     target: powerpc64le-unknown-linux-gnu,  os: ubuntu-latest, zig: true, compat: manylinux_2_19, docker: linux/ppc64le, image: "python:3.12-slim" }
+          - { platform: linux-s390x-gnu,     target: s390x-unknown-linux-gnu,        os: ubuntu-latest, zig: true, compat: manylinux2014, docker: linux/s390x,   image: "python:3.12-slim" }
+          # No official python image for riscv64: use ubuntu's python inside the container.
+          - { platform: linux-riscv64-gnu,   target: riscv64gc-unknown-linux-gnu,    os: ubuntu-latest, zig: true, compat: manylinux_2_27, docker: linux/riscv64, image: "ubuntu:24.04", prep: "apt-get update -qq && apt-get install -y -qq python3 python3-venv && python3 -m venv /tmp/v && . /tmp/v/bin/activate &&" }
+          # ---- Linux musl ----
+          - { platform: linux-x64-musl,      target: x86_64-unknown-linux-musl,      os: ubuntu-latest, zig: true, compat: musllinux_1_2, docker: linux/amd64,   image: "python:3.12-alpine" }
+          - { platform: linux-arm64-musl,    target: aarch64-unknown-linux-musl,     os: ubuntu-latest, zig: true, compat: musllinux_1_2, docker: linux/arm64,   image: "python:3.12-alpine" }
+          - { platform: linux-arm-musleabihf, target: armv7-unknown-linux-musleabihf, os: ubuntu-latest, zig: true, compat: musllinux_1_2, docker: linux/arm/v7,  image: "python:3.12-alpine" }
           # ---- macOS ----
-          - { platform: darwin-arm64,      target: aarch64-apple-darwin,       os: macos-latest,   native: true }
-          - { platform: darwin-x64,        target: x86_64-apple-darwin,        os: macos-15-intel, native: true }
-          # ---- Windows ----
-          - { platform: win32-x64-msvc,    target: x86_64-pc-windows-msvc,     os: windows-latest, native: true }
+          - { platform: darwin-arm64,        target: aarch64-apple-darwin,           os: macos-latest,   native: true }
+          - { platform: darwin-x64,          target: x86_64-apple-darwin,            os: macos-15-intel, native: true }
+          # ---- Windows (arm64 is cross-compiled here and tested natively by test-win-arm64) ----
+          - { platform: win32-x64-msvc,      target: x86_64-pc-windows-msvc,         os: windows-latest, native: true }
+          - { platform: win32-arm64-msvc,    target: aarch64-pc-windows-msvc,        os: windows-latest }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -108,11 +112,15 @@ jobs:
         if: matrix.docker
         uses: docker/setup-qemu-action@v3
 
-      - name: Smoke test (docker)
+      - name: Smoke test (${{ matrix.docker }} under QEMU)
         if: matrix.docker
+        env:
+          PLATFORM: ${{ matrix.docker }}
+          IMAGE: ${{ matrix.image }}
+          PREP: ${{ matrix.prep }}
         run: >
-          docker run --rm --platform ${{ matrix.docker }} -v "$PWD:/work" -w /work ${{ matrix.image }}
-          sh -c "pip install -q pytest && pip install -q --no-index --find-links dist libdave-rs
+          docker run --rm --platform "$PLATFORM" -v "$PWD:/work" -w /work "$IMAGE" sh -c
+          "$PREP pip install -q pytest && pip install -q --no-index --find-links dist libdave-rs
           && python -m pytest crates/libdave-py/tests -q"
 
       - uses: actions/upload-artifact@v7
@@ -121,6 +129,26 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
           retention-days: ${{ inputs.retention-days || 7 }}
+
+  test-win-arm64:
+    name: test win32-arm64-msvc (native)
+    needs: wheels
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-win32-arm64-msvc
+          path: dist
+      - shell: bash
+        run: |
+          python -c "import platform; print(platform.machine())"
+          pip install pytest
+          pip install --no-index --find-links dist libdave-rs
+          python -m pytest crates/libdave-py/tests -q
 
   # The wheels are abi3, so one build must work on every CPython from the declared minimum up.
   test-pythons:
@@ -180,3 +208,25 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
           retention-days: ${{ inputs.retention-days || 7 }}
+
+  # What PyPI would reject (bad metadata, a missing platform) fails here instead.
+  dist:
+    name: check distribution files
+    needs: [wheels, sdist, test-win-arm64, test-pythons, parity]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - run: ls -l dist
+      - name: Require 13 wheels and the sdist
+        run: |
+          test "$(ls dist/*.whl | wc -l)" -eq 13
+          test "$(ls dist/*.tar.gz | wc -l)" -eq 1
+      - run: pip install twine
+      - run: twine check --strict dist/*

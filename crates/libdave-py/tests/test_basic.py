@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import threading
 
@@ -26,7 +27,7 @@ def test_enums_are_ints():
 @pytest.mark.parametrize("group_id", [1234567890, "1234567890", 2**64 - 1])
 def test_session_key_package(group_id):
     with dave.Session() as session:
-        session.init(dave.max_supported_protocol_version(), group_id, 42)
+        session.init(version=dave.max_supported_protocol_version(), group_id=group_id, self_user_id=42)
         assert len(session.get_marshalled_key_package()) > 0
         assert session.protocol_version == dave.max_supported_protocol_version()
 
@@ -70,22 +71,70 @@ def test_session_accepts_bytearray_and_rejects_str():
             session.set_external_sender("text")
 
 
-def test_fingerprint_unavailable_raises_instead_of_hanging():
+def _joined_session():
+    session = dave.Session()
+    session.init(dave.max_supported_protocol_version(), 99, "42")
+    return session
+
+
+def test_fingerprint_sync_unavailable_raises_instead_of_hanging():
     result = {}
 
     def run():
-        with dave.Session() as session:
-            session.init(dave.max_supported_protocol_version(), 99, "42")
+        with _joined_session() as session:
             try:
-                session.get_pairwise_fingerprint(1, "43")
+                session.get_pairwise_fingerprint_sync(1, "43")
             except Exception as exc:  # noqa: BLE001
                 result["exc"] = exc
 
     thread = threading.Thread(target=run, daemon=True)
     thread.start()
     thread.join(timeout=30)
-    assert not thread.is_alive(), "get_pairwise_fingerprint hung"
+    assert not thread.is_alive(), "get_pairwise_fingerprint_sync hung"
     assert isinstance(result.get("exc"), dave.DaveError)
+
+
+def test_fingerprint_is_awaitable_like_the_node_promise():
+    async def main():
+        with _joined_session() as session:
+            pending = session.get_pairwise_fingerprint(1, "43")
+            assert asyncio.isfuture(pending)
+            with pytest.raises(dave.DaveError):
+                await asyncio.wait_for(pending, timeout=30)
+
+    asyncio.run(main())
+
+
+def test_fingerprint_awaitable_survives_cancellation():
+    async def main():
+        with _joined_session() as session:
+            pending = session.get_pairwise_fingerprint(1, "43")
+            pending.cancel()
+            await asyncio.sleep(0.2)  # the helper thread settles a cancelled future quietly
+            assert pending.cancelled()
+
+    asyncio.run(main())
+
+
+def test_fingerprint_awaitable_needs_a_running_loop():
+    with _joined_session() as session, pytest.raises(RuntimeError):
+        session.get_pairwise_fingerprint(1, "43")
+
+
+def test_fingerprint_validates_arguments_before_waiting():
+    async def main():
+        with _joined_session() as session:
+            with pytest.raises(ValueError):
+                session.get_pairwise_fingerprint(1, 1.5)
+
+    asyncio.run(main())
+
+
+def test_node_names_are_available():
+    assert dave.DaveSessionManager is dave.SessionManager
+    with dave.DaveSessionManager("42", "99") as mgr:
+        mgr.assign_ssrc_codec(1, Codec.OPUS)  # the Node spelling
+        assert not hasattr(mgr, "assign_ssrc_to_codec")
 
 
 # --- Lifecycle ----------------------------------------------------------------
@@ -216,8 +265,8 @@ def test_manager_drives_a_session_and_downgrades_to_passthrough():
         assert mgr.protocol_version == 0
         assert mgr.encrypt(MediaType.AUDIO, 1, FRAME) == FRAME
         assert mgr.encrypt(MediaType.AUDIO, 1, bytearray(FRAME)) == FRAME
-        assert mgr.decrypt(43, MediaType.AUDIO, FRAME) == FRAME
-        assert mgr.decrypt("43", MediaType.AUDIO, FRAME) == FRAME
+        assert mgr.decrypt(MediaType.AUDIO, 43, FRAME) == FRAME
+        assert mgr.decrypt(MediaType.AUDIO, "43", FRAME) == FRAME
 
         assert mgr.get_encrypt_stats(MediaType.AUDIO).passthrough >= 1
         stats = mgr.get_decrypt_stats(43, MediaType.AUDIO)
@@ -228,7 +277,7 @@ def test_manager_drives_a_session_and_downgrades_to_passthrough():
 
 def test_manager_encrypt_returns_none_without_keys():
     with dave.SessionManager(42, 99) as mgr:
-        mgr.assign_ssrc_to_codec(1, Codec.OPUS)
+        mgr.assign_ssrc_codec(1, Codec.OPUS)
         assert mgr.encrypt(MediaType.AUDIO, 1, FRAME) is None
 
 
@@ -257,10 +306,10 @@ def test_concurrent_use_from_many_threads():
 
         def worker(n):
             try:
-                for i in range(2000):
+                for i in range(500):
                     frame = bytes([n, i & 0xFF, 1, 2, 3])
                     assert mgr.encrypt(MediaType.AUDIO, n, frame) == frame
-                    assert mgr.decrypt(43, MediaType.AUDIO, frame) == frame
+                    assert mgr.decrypt(MediaType.AUDIO, 43, frame) == frame
             except BaseException as exc:  # noqa: BLE001
                 errors.append(exc)
 

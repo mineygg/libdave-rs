@@ -55,6 +55,26 @@ The same library is on crates.io:
 cargo add libdave-rs
 ```
 
+## Python
+
+The same bindings are on PyPI, with the same version number and the same API in
+snake_case (`DaveSessionManager.on_mls_commit`, `Session.get_pairwise_fingerprint`, ...):
+
+```sh
+pip install libdave-rs
+```
+
+```python
+import libdave_rs as dave
+
+with dave.DaveSessionManager(self_user_id, group_id) as manager:
+    manager.on_select_protocol_ack(dave.max_supported_protocol_version())
+```
+
+One `abi3` wheel per platform covers CPython 3.9 and newer; pip picks the right one, and no
+compiler is needed. See [crates/libdave-py](crates/libdave-py) for the Python-specific notes.
+`scripts/check-parity.py` fails CI if anything Node exports is missing from Python.
+
 ## Platforms
 
 Each is published as `@mineygg-core/libdave-rs-<platform>`.
@@ -66,6 +86,7 @@ Each is published as `@mineygg-core/libdave-rs-<platform>`.
 | macOS         | `darwin-x64`     | `darwin-arm64`     |                        |                   |                   |                     |
 | Windows       | `win32-x64-msvc` | `win32-arm64-msvc` |                        |                   |                   |                     |
 
+The Python wheels cover the same 13 platforms (`manylinux`/`musllinux`/macOS/Windows tags).
 The riscv64 binary is smoke tested under QEMU with a Node build from
 [unofficial-builds](https://unofficial-builds.nodejs.org), since Node does not
 ship official riscv64 binaries.
@@ -77,6 +98,7 @@ ship official riscv64 binaries.
 | `src/`                                 | TypeScript entry point, bundled with tsup (ESM and CJS) |
 | `npm/`                                 | One small package per platform                          |
 | `crates/libdave-node`                  | Node-API layer                                          |
+| `crates/libdave-py`                    | Python layer (PyO3, built with maturin) and its tests   |
 | `crates/libdave`, `crates/libdave-sys` | The `libdave-rs` and `libdave-rs-sys` Rust crates       |
 
 ## Development
@@ -91,15 +113,26 @@ npm run typecheck
 npm run test:upstream  # Discord's libdave tests, see tests/upstream
 ```
 
+The Python bindings need only Rust and a C++ compiler:
+
+```sh
+pip install maturin pytest
+maturin develop --release -m crates/libdave-py/Cargo.toml
+pytest crates/libdave-py/tests
+python scripts/check-parity.py   # Python API still matches the Node API
+```
+
 To work on TypeScript only, download the `bindings-<platform>` and `js-binding`
 artifacts from a CI run into the repository root and skip the native build.
 Git hooks are managed by lefthook.
 
 ## Releasing
 
-Set the `NPM_TOKEN` and `CARGO_REGISTRY_TOKEN` repository secrets, then run the
-commands below. This publishes the npm packages and the `libdave-rs-sys` and
-`libdave-rs` crates.
+Set the `NPM_TOKEN` and `CARGO_REGISTRY_TOKEN` repository secrets, and register this
+repository and `release.yml` as a [trusted publisher](https://docs.pypi.org/trusted-publishers/)
+for `libdave-rs` on PyPI (or set a `PYPI_API_TOKEN` secret). Then run the commands below.
+This publishes the npm packages, the `libdave-rs-sys` and `libdave-rs` crates and the Python
+wheels, all with the same version. Nothing is published unless every platform builds.
 
 ```sh
 npm version patch   # also bumps the platform packages and crates

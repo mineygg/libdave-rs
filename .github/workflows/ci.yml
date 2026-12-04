@@ -165,6 +165,10 @@ jobs:
     name: build
     uses: ./.github/workflows/build.yml
 
+  python:
+    name: python
+    uses: ./.github/workflows/python.yml
+
   test:
     name: node ${{ matrix.node }} (${{ matrix.platform }})
     needs: build

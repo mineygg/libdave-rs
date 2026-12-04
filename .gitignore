@@ -10,3 +10,10 @@ coverage/
 **/*.rs.bk
 .DS_Store
 commit.txt
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.so
+*.pyd

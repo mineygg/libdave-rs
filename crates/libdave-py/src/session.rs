@@ -6,7 +6,7 @@ use pyo3::pybacked::PyBackedBytes;
 use pyo3::types::PyBytes;
 
 use crate::crypto::KeyRatchet;
-use crate::error::{destroy, snowflake, to_py, user_id, with, DaveError};
+use crate::error::{destroy, parse_snowflake, parse_user_id, to_py, with, DaveError};
 use crate::types::{ids, signatures, CommitOutcome, Failures, MlsFailure, WelcomeOutcome};
 
 /// Waits for a fingerprint without holding the GIL or any object lock.
@@ -16,11 +16,59 @@ pub(crate) fn wait_fingerprint<'py>(
 ) -> PyResult<Bound<'py, PyBytes>> {
     let fingerprint = py.detach(move || receiver.recv().unwrap_or_default());
     if fingerprint.is_empty() {
-        return Err(DaveError::new_err(
-            "pairwise fingerprint unavailable (no group yet, or unknown user)",
-        ));
+        return Err(unavailable());
     }
     Ok(PyBytes::new(py, &fingerprint))
+}
+
+/// The running asyncio loop; raises `RuntimeError` when called outside one.
+pub(crate) fn running_loop(py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
+    py.import("asyncio")?.call_method0("get_running_loop")
+}
+
+/// Same as [`wait_fingerprint`], but returns an `asyncio` future instead of blocking.
+///
+/// A helper thread waits for libdave; the result is handed to the event loop with
+/// `call_soon_threadsafe`, and a future the caller already cancelled is left alone.
+pub(crate) fn fingerprint_future<'py>(
+    py: Python<'py>,
+    event_loop: Bound<'py, PyAny>,
+    receiver: Receiver<Vec<u8>>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let future = event_loop.call_method0("create_future")?;
+    let settle = py.eval(
+        c"lambda future, value, error: None if future.cancelled() else (future.set_exception(error) if error is not None else future.set_result(value))",
+        None,
+        None,
+    )?;
+
+    let (event_loop, settle, target) = (
+        event_loop.unbind(),
+        settle.unbind(),
+        future.clone().unbind(),
+    );
+    std::thread::Builder::new()
+        .name("libdave-fingerprint".into())
+        .spawn(move || {
+            let fingerprint = receiver.recv().unwrap_or_default();
+            Python::attach(|py| {
+                let (value, error) = if fingerprint.is_empty() {
+                    (py.None(), Some(unavailable().into_value(py)))
+                } else {
+                    (PyBytes::new(py, &fingerprint).into_any().unbind(), None)
+                };
+                // The loop may already be closed; nobody is waiting then.
+                let _ = event_loop
+                    .bind(py)
+                    .call_method1("call_soon_threadsafe", (settle, target, value, error));
+            });
+        })
+        .map_err(|e| DaveError::new_err(format!("could not start fingerprint thread: {e}")))?;
+    Ok(future)
+}
+
+fn unavailable() -> PyErr {
+    DaveError::new_err("pairwise fingerprint unavailable (no group yet, or unknown user)")
 }
 
 /// A DAVE MLS session.
@@ -53,25 +101,22 @@ impl Session {
     fn init(
         &self,
         py: Python<'_>,
-        protocol_version: u16,
+        version: u16,
         group_id: &Bound<'_, PyAny>,
         self_user_id: &Bound<'_, PyAny>,
     ) -> PyResult<()> {
-        let group = snowflake(group_id, "group_id")?;
-        let me = user_id(self_user_id)?;
-        with(py, &self.inner, "Session", |s| {
-            s.init(protocol_version, group, &me)
-        })?
-        .map_err(to_py)
+        let group = parse_snowflake(group_id, "group_id")?;
+        let me = parse_user_id(self_user_id)?;
+        with(py, &self.inner, "Session", |s| s.init(version, group, &me))?.map_err(to_py)
     }
 
     fn reset(&self, py: Python<'_>) -> PyResult<()> {
         with(py, &self.inner, "Session", |s| s.reset())
     }
 
-    fn set_protocol_version(&self, py: Python<'_>, protocol_version: u16) -> PyResult<()> {
+    fn set_protocol_version(&self, py: Python<'_>, version: u16) -> PyResult<()> {
         with(py, &self.inner, "Session", |s| {
-            s.set_protocol_version(protocol_version)
+            s.set_protocol_version(version)
         })
     }
 
@@ -86,13 +131,13 @@ impl Session {
         })
     }
 
-    fn add_recognized_user(&self, py: Python<'_>, user: &Bound<'_, PyAny>) -> PyResult<()> {
-        let id = user_id(user)?;
+    fn add_recognized_user(&self, py: Python<'_>, user_id: &Bound<'_, PyAny>) -> PyResult<()> {
+        let id = parse_user_id(user_id)?;
         with(py, &self.inner, "Session", |s| s.add_recognized_user(&id))?.map_err(to_py)
     }
 
-    fn remove_recognized_user(&self, py: Python<'_>, user: &Bound<'_, PyAny>) -> PyResult<()> {
-        let id = user_id(user)?;
+    fn remove_recognized_user(&self, py: Python<'_>, user_id: &Bound<'_, PyAny>) -> PyResult<()> {
+        let id = parse_user_id(user_id)?;
         with(py, &self.inner, "Session", |s| {
             s.remove_recognized_user(&id)
         })?
@@ -145,9 +190,9 @@ impl Session {
     fn get_key_ratchet(
         &self,
         py: Python<'_>,
-        user: &Bound<'_, PyAny>,
+        user_id: &Bound<'_, PyAny>,
     ) -> PyResult<Option<KeyRatchet>> {
-        let id = user_id(user)?;
+        let id = parse_user_id(user_id)?;
         let ratchet = with(py, &self.inner, "Session", |s| s.key_ratchet(&id))?.map_err(to_py)?;
         Ok(ratchet.map(|inner| KeyRatchet {
             inner: Mutex::new(inner),
@@ -159,19 +204,36 @@ impl Session {
         Ok(PyBytes::new(py, &bytes))
     }
 
-    /// Pairwise identity fingerprint with `user`, for out-of-band verification.
+    /// Derives the identity fingerprint shared with `user_id`, for out-of-band verification.
     ///
-    /// Blocks until libdave has derived it (the GIL is released meanwhile). From asyncio use
-    /// `await asyncio.to_thread(session.get_pairwise_fingerprint, ...)`.
+    /// Returns an awaitable (`await session.get_pairwise_fingerprint(version, user_id)`), like
+    /// the Promise in the Node bindings. Must be called with an event loop running; use
+    /// `get_pairwise_fingerprint_sync` anywhere else.
     fn get_pairwise_fingerprint<'py>(
         &self,
         py: Python<'py>,
-        protocol_version: u16,
-        user: &Bound<'_, PyAny>,
-    ) -> PyResult<Bound<'py, PyBytes>> {
-        let id = user_id(user)?;
+        version: u16,
+        user_id: &Bound<'_, PyAny>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let id = parse_user_id(user_id)?;
+        let event_loop = running_loop(py)?;
         let receiver = with(py, &self.inner, "Session", |s| {
-            s.request_pairwise_fingerprint(protocol_version, &id)
+            s.request_pairwise_fingerprint(version, &id)
+        })?
+        .map_err(to_py)?;
+        fingerprint_future(py, event_loop, receiver)
+    }
+
+    /// Blocking form of `get_pairwise_fingerprint`; releases the GIL while it waits.
+    fn get_pairwise_fingerprint_sync<'py>(
+        &self,
+        py: Python<'py>,
+        version: u16,
+        user_id: &Bound<'_, PyAny>,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let id = parse_user_id(user_id)?;
+        let receiver = with(py, &self.inner, "Session", |s| {
+            s.request_pairwise_fingerprint(version, &id)
         })?
         .map_err(to_py)?;
         wait_fingerprint(py, receiver)

@@ -89,6 +89,7 @@ fn main() {
         mlspp_build.include(inc);
     }
     mlspp_build.define("WITH_OPENSSL3", None);
+    mlspp_build.define("DISABLE_GREASE", None);
     mlspp_build.files(&mlspp_sources);
     mlspp_build.compile("dave_mlspp");
 

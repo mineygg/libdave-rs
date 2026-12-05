@@ -175,6 +175,12 @@ fn base_build(is_msvc: bool) -> cc::Build {
         .warnings(false)
         .extra_warnings(false);
     b.define("NOMINMAX", None);
+    if !is_msvc {
+        // Everything is linked statically, so nothing needs to be exported from the final
+        // binary; hidden visibility lets the linker drop more and shrinks the symbol tables.
+        b.flag_if_supported("-fvisibility=hidden");
+        b.flag_if_supported("-fvisibility-inlines-hidden");
+    }
     if is_msvc {
         b.flag("/EHsc");
         b.define("WINDOWS", None);

@@ -17,7 +17,7 @@ repository = "https://github.com/mineygg/libdave-rs"
 unsafe_op_in_unsafe_fn = "warn"
 
 [profile.release]
-lto = "thin"
+lto = "fat"
 opt-level = 3
 codegen-units = 1
 strip = true

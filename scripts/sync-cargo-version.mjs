@@ -19,7 +19,7 @@ function replace(path, pattern, expected) {
   writeFileSync(path, text);
 }
 
-replace('Cargo.toml', /(\[workspace\.package\]\nversion = ")[^"]+(")/g, 1);
+replace('Cargo.toml', /(\[workspace\.package\]\r?\nversion = ")[^"]+(")/g, 1);
 replace(
   'crates/libdave/Cargo.toml',
   /(libdave-rs-sys = \{[^}]*version = ")[^"]+(")/g,
@@ -27,6 +27,6 @@ replace(
 );
 replace(
   'Cargo.lock',
-  /(name = "libdave-(?:rs|rs-sys|node)"\nversion = ")[^"]+(")/g,
+  /(name = "libdave-(?:rs|rs-sys|node)"\r?\nversion = ")[^"]+(")/g,
   3,
 );

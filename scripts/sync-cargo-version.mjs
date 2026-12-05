@@ -27,6 +27,6 @@ replace(
 );
 replace(
   'Cargo.lock',
-  /(name = "libdave-(?:rs|rs-sys|node)"\r?\nversion = ")[^"]+(")/g,
-  3,
+  /(name = "libdave-(?:rs|rs-sys|node|py)"\r?\nversion = ")[^"]+(")/g,
+  4,
 );

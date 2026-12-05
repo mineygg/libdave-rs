@@ -68,7 +68,7 @@ export function compare(a, b) {
 /** Waits for `@mineygg/libdave-rs@version` and all of its platform packages. */
 async function requireUpstream(version) {
   let found = null;
-  for (let attempt = 1; attempt <= 20; attempt++) {
+  for (let attempt = 1; attempt <= 50; attempt++) {
     found = view(`${TARGET_NAME}@${version}`, 'version');
     if (found) break;
     console.log(

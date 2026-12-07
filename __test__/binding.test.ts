@@ -167,7 +167,9 @@ describe('DaveSessionManager identity', () => {
   it('accepts bigint user ids', () => {
     const manager = new DaveSessionManager(42n, GROUP);
     manager.addUser(43n);
-    expect(manager.getDecryptStats(43n, MediaType.Audio)).toBeNull();
+    expect(manager.getDecryptStats(43n, MediaType.Audio)).toEqual(
+      manager.getDecryptStats('43', MediaType.Audio),
+    );
     manager.removeUser(43n);
     expect(() => manager.addUser(2n ** 64n)).toThrow(/user id/);
     manager.destroy();

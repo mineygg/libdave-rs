@@ -6,7 +6,7 @@ use napi_derive::napi;
 
 use crate::crypto::KeyRatchet;
 use crate::types::{Failures, MlsFailure};
-use crate::{destroyed, snowflake, to_napi};
+use crate::{destroyed, parse_user_id, snowflake, to_napi};
 
 #[napi(object)]
 pub struct CommitOutcome {
@@ -36,19 +36,24 @@ fn signatures(keys: BTreeMap<u64, Vec<u8>>) -> HashMap<String, Buffer> {
         .collect()
 }
 
-pub struct FingerprintTask(Receiver<Vec<u8>>);
+/// Blocks until libdave delivers the fingerprint; an empty one means it could not be computed.
+pub(crate) fn wait_fingerprint(receiver: &Receiver<Vec<u8>>) -> Result<Vec<u8>> {
+    match receiver.recv() {
+        Ok(bytes) if !bytes.is_empty() => Ok(bytes),
+        _ => Err(Error::from_reason(
+            "could not compute the pairwise fingerprint (no MLS group or unknown user)",
+        )),
+    }
+}
+
+pub struct FingerprintTask(pub(crate) Receiver<Vec<u8>>);
 
 impl Task for FingerprintTask {
     type Output = Vec<u8>;
     type JsValue = Buffer;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        match self.0.recv() {
-            Ok(bytes) if !bytes.is_empty() => Ok(bytes),
-            _ => Err(Error::from_reason(
-                "could not compute the pairwise fingerprint (no MLS group or unknown user)",
-            )),
-        }
+        wait_fingerprint(&self.0)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -92,9 +97,10 @@ impl Session {
         &mut self,
         version: u16,
         group_id: Either<String, BigInt>,
-        self_user_id: String,
+        self_user_id: Either<String, BigInt>,
     ) -> Result<()> {
         let group_id = snowflake(group_id, "groupId")?;
+        let self_user_id = parse_user_id(self_user_id)?;
         self.get_mut()?
             .init(version, group_id, &self_user_id)
             .map_err(to_napi)
@@ -125,14 +131,16 @@ impl Session {
 
     /// Marks a user as connected to the call. MLS messages naming other users are rejected.
     #[napi]
-    pub fn add_recognized_user(&mut self, user_id: String) -> Result<()> {
+    pub fn add_recognized_user(&mut self, user_id: Either<String, BigInt>) -> Result<()> {
+        let user_id = parse_user_id(user_id)?;
         self.get_mut()?
             .add_recognized_user(&user_id)
             .map_err(to_napi)
     }
 
     #[napi]
-    pub fn remove_recognized_user(&mut self, user_id: String) -> Result<()> {
+    pub fn remove_recognized_user(&mut self, user_id: Either<String, BigInt>) -> Result<()> {
+        let user_id = parse_user_id(user_id)?;
         self.get_mut()?
             .remove_recognized_user(&user_id)
             .map_err(to_napi)
@@ -176,7 +184,8 @@ impl Session {
     }
 
     #[napi]
-    pub fn get_key_ratchet(&self, user_id: String) -> Result<Option<KeyRatchet>> {
+    pub fn get_key_ratchet(&self, user_id: Either<String, BigInt>) -> Result<Option<KeyRatchet>> {
+        let user_id = parse_user_id(user_id)?;
         Ok(self
             .get()?
             .key_ratchet(&user_id)
@@ -194,13 +203,30 @@ impl Session {
     pub fn get_pairwise_fingerprint(
         &self,
         version: u16,
-        user_id: String,
+        user_id: Either<String, BigInt>,
     ) -> Result<AsyncTask<FingerprintTask>> {
+        let user_id = parse_user_id(user_id)?;
         let receiver = self
             .get()?
             .request_pairwise_fingerprint(version, &user_id)
             .map_err(to_napi)?;
         Ok(AsyncTask::new(FingerprintTask(receiver)))
+    }
+
+    /// Blocking form of `getPairwiseFingerprint`. It blocks the event loop while libdave
+    /// derives the fingerprint, so prefer the promise-returning method where you can.
+    #[napi]
+    pub fn get_pairwise_fingerprint_sync(
+        &self,
+        version: u16,
+        user_id: Either<String, BigInt>,
+    ) -> Result<Buffer> {
+        let user_id = parse_user_id(user_id)?;
+        let receiver = self
+            .get()?
+            .request_pairwise_fingerprint(version, &user_id)
+            .map_err(to_napi)?;
+        Ok(wait_fingerprint(&receiver)?.into())
     }
 
     /// Returns and clears the MLS failures reported since the last call.

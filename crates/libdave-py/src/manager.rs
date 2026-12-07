@@ -221,7 +221,7 @@ impl SessionManager {
     }
 
     /// Derives the identity fingerprint shared with `user_id`. Awaitable, see
-    /// `Session.get_pairwise_fingerprint`. (Not available on the Node manager.)
+    /// `Session.get_pairwise_fingerprint`.
     fn get_pairwise_fingerprint<'py>(
         &self,
         py: Python<'py>,

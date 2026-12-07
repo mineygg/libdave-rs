@@ -82,3 +82,36 @@ fn reports_protocol_version_changes() {
     enc.set_passthrough_mode(true);
     assert_eq!(calls.load(Ordering::SeqCst), 2);
 }
+
+/// mlspp decodes varints from the last byte of the buffer without checking that it exists, so
+/// empty payloads must be rejected before they reach libdave.
+#[test]
+fn empty_mls_payloads_are_rejected() {
+    let mut session = Session::new(None, None).expect("session");
+    session
+        .init(max_supported_protocol_version(), 1_234_567_890, "42")
+        .expect("init");
+
+    session.set_external_sender(&[]);
+    assert_eq!(session.process_proposals(&[]), None);
+    assert!(session.process_welcome(&[]).is_none());
+
+    let commit = session.process_commit(&[]);
+    assert!(commit.failed);
+    assert!(!commit.ignored);
+    assert!(commit.roster.is_empty());
+}
+
+#[test]
+fn manager_survives_empty_mls_payloads() {
+    let mut mgr = SessionManager::new("42", 1_234_567_890, None).expect("manager");
+    mgr.on_select_protocol_ack(max_supported_protocol_version())
+        .expect("ack");
+
+    mgr.on_external_sender_package(&[]);
+    assert_eq!(mgr.on_mls_proposals(&[]), None);
+    let commit = mgr.on_mls_commit(1, &[]).expect("commit");
+    assert!(commit.failed && !commit.ready);
+    let welcome = mgr.on_mls_welcome(1, &[]).expect("welcome");
+    assert!(!welcome.ready);
+}

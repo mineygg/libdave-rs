@@ -36,6 +36,20 @@ pub(crate) fn snowflake(value: Either<String, BigInt>, what: &str) -> Result<u64
     }
 }
 
+/// libdave identifies users by decimal strings; accept a bigint too.
+pub(crate) fn parse_user_id(value: Either<String, BigInt>) -> Result<String> {
+    match value {
+        Either::A(text) => Ok(text),
+        Either::B(big) => match big.get_u64() {
+            (false, number, true) => Ok(number.to_string()),
+            _ => Err(Error::new(
+                Status::InvalidArg,
+                "user id must be an unsigned 64-bit integer",
+            )),
+        },
+    }
+}
+
 /// Highest DAVE protocol version supported by the bundled libdave.
 #[napi_derive::napi]
 pub fn max_supported_protocol_version() -> u16 {

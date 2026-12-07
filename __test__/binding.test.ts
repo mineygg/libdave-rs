@@ -66,6 +66,22 @@ describe('Session', () => {
     );
   });
 
+  it('throws from the blocking fingerprint without an MLS group', () => {
+    const session = new Session();
+    session.init(maxSupportedProtocolVersion(), GROUP, '42');
+    expect(() => session.getPairwiseFingerprintSync(0, '43')).toThrow(
+      /fingerprint/,
+    );
+  });
+
+  it('accepts bigint user ids', () => {
+    const session = new Session();
+    session.init(maxSupportedProtocolVersion(), GROUP, 42n);
+    session.addRecognizedUser(43n);
+    session.removeRecognizedUser(43n);
+    expect(() => session.addRecognizedUser(-1n)).toThrow(/user id/);
+  });
+
   it('throws after destroy', () => {
     const session = new Session();
     session.destroy();
@@ -144,5 +160,32 @@ describe('DaveSessionManager', () => {
     expect(manager.getDecryptStats('nobody', MediaType.Audio)).toBeNull();
     manager.destroy();
     expect(() => manager.addUser('44')).toThrow(/destroyed/);
+  });
+});
+
+describe('DaveSessionManager identity', () => {
+  it('accepts bigint user ids', () => {
+    const manager = new DaveSessionManager(42n, GROUP);
+    manager.addUser(43n);
+    expect(manager.getDecryptStats(43n, MediaType.Audio)).toEqual(
+      manager.getDecryptStats('43', MediaType.Audio),
+    );
+    manager.removeUser(43n);
+    expect(() => manager.addUser(2n ** 64n)).toThrow(/user id/);
+    manager.destroy();
+  });
+
+  it('exposes the epoch authenticator and fingerprints like Session', async () => {
+    const manager = new DaveSessionManager('42', GROUP);
+    manager.onSelectProtocolAck(maxSupportedProtocolVersion());
+    expect(Buffer.isBuffer(manager.getLastEpochAuthenticator())).toBe(true);
+    await expect(manager.getPairwiseFingerprint(0, '43')).rejects.toThrow(
+      /fingerprint/,
+    );
+    expect(() => manager.getPairwiseFingerprintSync(0, '43')).toThrow(
+      /fingerprint/,
+    );
+    manager.destroy();
+    expect(() => manager.getLastEpochAuthenticator()).toThrow(/destroyed/);
   });
 });

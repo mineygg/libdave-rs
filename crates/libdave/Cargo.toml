@@ -8,6 +8,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 readme = "README.md"
+homepage = "https://github.com/mineygg/libdave-rs/tree/main/docs/rust"
 keywords = ["discord", "dave", "e2ee", "libdave", "webrtc"]
 categories = ["api-bindings", "cryptography"]
 

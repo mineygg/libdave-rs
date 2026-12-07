@@ -24,6 +24,8 @@ classifiers = [
 
 [project.urls]
 Repository = "https://github.com/mineygg/libdave-rs"
+Documentation = "https://github.com/mineygg/libdave-rs/tree/main/docs/python"
+Issues = "https://github.com/mineygg/libdave-rs/issues"
 
 [tool.maturin]
 python-source = "python"

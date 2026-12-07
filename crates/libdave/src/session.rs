@@ -113,7 +113,13 @@ impl Session {
     }
 
     /// Feeds the voice gateway's `DAVE_MLS_EXTERNAL_SENDER_PACKAGE` payload.
+    ///
+    /// An empty payload is ignored: libdave would hand it to mlspp, which reads the last byte
+    /// of the buffer to decode a varint without checking that there is one.
     pub fn set_external_sender(&mut self, external_sender: &[u8]) {
+        if external_sender.is_empty() {
+            return;
+        }
         unsafe {
             sys::daveSessionSetExternalSender(
                 self.raw,
@@ -142,7 +148,12 @@ impl Session {
 
     /// Processes `DAVE_MLS_PROPOSALS`. Returns the serialized commit (+ welcome) to send back,
     /// if one was produced.
+    ///
+    /// An empty payload is rejected up front and yields `None` (see [`Session::set_external_sender`]).
     pub fn process_proposals(&mut self, proposals: &[u8]) -> Option<Vec<u8>> {
+        if proposals.is_empty() {
+            return None;
+        }
         let mut out: *mut u8 = ptr::null_mut();
         let mut len = 0usize;
         unsafe {
@@ -158,7 +169,18 @@ impl Session {
     }
 
     /// Processes `DAVE_MLS_ANNOUNCE_COMMIT_TRANSITION`.
+    ///
+    /// An empty payload is rejected up front and reported as a failed commit, the same way
+    /// libdave reports any other malformed commit.
     pub fn process_commit(&mut self, commit: &[u8]) -> CommitOutcome {
+        if commit.is_empty() {
+            return CommitOutcome {
+                failed: true,
+                ignored: false,
+                roster: Vec::new(),
+                roster_signatures: BTreeMap::new(),
+            };
+        }
         let handle =
             unsafe { sys::daveSessionProcessCommit(self.raw, commit.as_ptr(), commit.len()) };
         if handle.is_null() {
@@ -202,8 +224,12 @@ impl Session {
         }
     }
 
-    /// Processes `DAVE_MLS_WELCOME`. Returns `None` if the welcome could not be processed.
+    /// Processes `DAVE_MLS_WELCOME`. Returns `None` if the welcome could not be processed,
+    /// which includes an empty payload.
     pub fn process_welcome(&mut self, welcome: &[u8]) -> Option<WelcomeOutcome> {
+        if welcome.is_empty() {
+            return None;
+        }
         let handle =
             unsafe { sys::daveSessionProcessWelcome(self.raw, welcome.as_ptr(), welcome.len()) };
         if handle.is_null() {

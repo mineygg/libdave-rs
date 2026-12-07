@@ -128,8 +128,9 @@ impl Encryptor {
         out: &mut Vec<u8>,
     ) -> Result<usize> {
         let cap = self.max_ciphertext_size(media, frame.len());
+        // No zero-fill: libdave only writes into the buffer, and the length is set from `written`.
         out.clear();
-        out.resize(cap, 0);
+        out.reserve(cap);
         let mut written = 0usize;
         let code = unsafe {
             sys::daveEncryptorEncrypt(
@@ -147,8 +148,10 @@ impl Encryptor {
             out.clear();
             return Err(Error::Encrypt(EncryptError::from_code(code)));
         }
-        out.truncate(written);
-        Ok(written)
+        // SAFETY: libdave initialised `written` bytes at the start of the buffer, which has room
+        // for at least `cap`; `min` keeps the length in bounds even if it ever reports more.
+        unsafe { out.set_len(written.min(cap)) };
+        Ok(out.len())
     }
 
     /// Convenience wrapper around [`Encryptor::encrypt_into`] that allocates.
@@ -211,8 +214,9 @@ impl Decryptor {
         out: &mut Vec<u8>,
     ) -> Result<usize> {
         let cap = self.max_plaintext_size(media, frame.len());
+        // No zero-fill: libdave only writes into the buffer, and the length is set from `written`.
         out.clear();
-        out.resize(cap, 0);
+        out.reserve(cap);
         let mut written = 0usize;
         let code = unsafe {
             sys::daveDecryptorDecrypt(
@@ -229,8 +233,10 @@ impl Decryptor {
             out.clear();
             return Err(Error::Decrypt(DecryptError::from_code(code)));
         }
-        out.truncate(written);
-        Ok(written)
+        // SAFETY: libdave initialised `written` bytes at the start of the buffer, which has room
+        // for at least `cap`; `min` keeps the length in bounds even if it ever reports more.
+        unsafe { out.set_len(written.min(cap)) };
+        Ok(out.len())
     }
 
     /// Convenience wrapper around [`Decryptor::decrypt_into`] that allocates.

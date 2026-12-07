@@ -208,10 +208,17 @@ for `libdave-rs` on PyPI (or set a `PYPI_API_TOKEN` secret). Then run the comman
 This publishes the npm packages, the `libdave-rs-sys` and `libdave-rs` crates and the Python
 wheels, all with the same version. Nothing is published unless every platform builds.
 
+1. In `CHANGELOG.md`, turn `## [Unreleased]` into `## [x.y.z] - YYYY-MM-DD`, add a fresh empty
+   `## [Unreleased]` above it, update the links at the bottom, and commit.
+2. Bump the version and push the tag:
+
 ```sh
-npm version patch   # also bumps the platform packages and crates
+npm version minor   # or patch / major; also bumps the platform packages and crates
 git push --follow-tags
 ```
+
+The tag also creates a GitHub Release whose notes are that version's `CHANGELOG.md` section.
+The release workflow publishes to the registries, so check the changelog before you push.
 
 ### Updating libdave
 

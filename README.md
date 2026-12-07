@@ -239,3 +239,7 @@ bot, so edit it when you merge a bump.
 This project is MIT licensed. The published binaries and `libdave-rs-sys` include
 third-party code under its own terms, listed in `THIRD_PARTY_LICENSES`. After
 changing dependencies or submodules, run `npm run licenses`.
+
+## AI assistance
+
+Co-authored by [Claude](https://claude.ai).

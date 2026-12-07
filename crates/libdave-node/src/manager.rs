@@ -1,7 +1,7 @@
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
 
-use crate::session::{FingerprintTask, wait_fingerprint};
+use crate::session::{wait_fingerprint, FingerprintTask};
 use crate::types::{Codec, DecryptStats, EncryptStats, Failures, MediaType, MlsFailure};
 use crate::{destroyed, parse_user_id, snowflake, to_napi};
 

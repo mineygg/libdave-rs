@@ -184,10 +184,7 @@ impl Session {
     }
 
     #[napi]
-    pub fn get_key_ratchet(
-        &self,
-        user_id: Either<String, BigInt>,
-    ) -> Result<Option<KeyRatchet>> {
+    pub fn get_key_ratchet(&self, user_id: Either<String, BigInt>) -> Result<Option<KeyRatchet>> {
         let user_id = parse_user_id(user_id)?;
         Ok(self
             .get()?

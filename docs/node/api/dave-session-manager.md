@@ -5,10 +5,10 @@ Voice-gateway-level DAVE coordinator. It manages protocol transitions, epochs, M
 ## Constructor
 
 ```ts
-new DaveSessionManager(selfUserId: string, groupId: string | bigint)
+new DaveSessionManager(selfUserId: string | bigint, groupId: string | bigint)
 ```
 
-- `selfUserId`: local Discord user ID as a decimal string.
+- `selfUserId`: local Discord user ID as a decimal string or `bigint`.
 - `groupId`: voice-channel/group snowflake as a decimal string or `bigint`.
 
 ## Properties
@@ -19,11 +19,11 @@ Current protocol version.
 
 ## Membership
 
-### `addUser(userId: string): void`
+### `addUser(userId: string | bigint): void`
 
 Adds a user to the manager's known membership.
 
-### `removeUser(userId: string): void`
+### `removeUser(userId: string | bigint): void`
 
 Removes a user from the manager's known membership.
 
@@ -92,7 +92,7 @@ Returns the marshalled MLS key package. The application is responsible for trans
 
 Encrypts an outgoing media frame for the given SSRC. Returns `null` when the frame cannot be encrypted. The binding converts lower-level encryption errors into `null` for this convenience method.
 
-### `decrypt(mediaType: MediaType, userId: string, frame: Buffer): Buffer | null`
+### `decrypt(mediaType: MediaType, userId: string | bigint, frame: Buffer): Buffer | null`
 
 Decrypts a frame attributed to `userId`. Returns `null` when it cannot be decrypted.
 
@@ -106,9 +106,23 @@ Associates an SSRC with its codec. This informs the media encryptor about the co
 
 Returns aggregate encryption counters for the selected media type.
 
-### `getDecryptStats(userId: string, mediaType: MediaType): DecryptStats | null`
+### `getDecryptStats(userId: string | bigint, mediaType: MediaType): DecryptStats | null`
 
 Returns counters for the specified remote user and media type, or `null` if no decryptor state has been set up for that user.
+
+## Identity
+
+### `getLastEpochAuthenticator(): Buffer`
+
+Returns the last epoch authenticator.
+
+### `getPairwiseFingerprint(version: number, userId: string | bigint): Promise<Buffer>`
+
+Derives the identity fingerprint shared with `userId` on a native worker thread. It rejects if there is no MLS group yet or the user is unknown.
+
+### `getPairwiseFingerprintSync(version: number, userId: string | bigint): Buffer`
+
+Blocking form of `getPairwiseFingerprint`. It blocks the event loop while libdave derives the fingerprint, and throws in the same cases the promise rejects.
 
 ## MLS failures
 

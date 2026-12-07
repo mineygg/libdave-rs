@@ -1,8 +1,9 @@
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
 
+use crate::session::{FingerprintTask, wait_fingerprint};
 use crate::types::{Codec, DecryptStats, EncryptStats, Failures, MediaType, MlsFailure};
-use crate::{destroyed, snowflake, to_napi};
+use crate::{destroyed, parse_user_id, snowflake, to_napi};
 
 #[napi(object)]
 pub struct MlsCommitResult {
@@ -39,7 +40,11 @@ impl DaveSessionManager {
 #[napi]
 impl DaveSessionManager {
     #[napi(constructor)]
-    pub fn new(self_user_id: String, group_id: Either<String, BigInt>) -> Result<Self> {
+    pub fn new(
+        self_user_id: Either<String, BigInt>,
+        group_id: Either<String, BigInt>,
+    ) -> Result<Self> {
+        let self_user_id = parse_user_id(self_user_id)?;
         let group_id = snowflake(group_id, "groupId")?;
         let failures = Failures::default();
         let inner =
@@ -57,12 +62,14 @@ impl DaveSessionManager {
     }
 
     #[napi]
-    pub fn add_user(&mut self, user_id: String) -> Result<()> {
+    pub fn add_user(&mut self, user_id: Either<String, BigInt>) -> Result<()> {
+        let user_id = parse_user_id(user_id)?;
         self.get_mut()?.add_user(&user_id).map_err(to_napi)
     }
 
     #[napi]
-    pub fn remove_user(&mut self, user_id: String) -> Result<()> {
+    pub fn remove_user(&mut self, user_id: Either<String, BigInt>) -> Result<()> {
+        let user_id = parse_user_id(user_id)?;
         self.get_mut()?.remove_user(&user_id).map_err(to_napi)
     }
 
@@ -173,9 +180,10 @@ impl DaveSessionManager {
     pub fn decrypt(
         &mut self,
         media_type: MediaType,
-        user_id: String,
+        user_id: Either<String, BigInt>,
         frame: &[u8],
     ) -> Result<Option<Buffer>> {
+        let user_id = parse_user_id(user_id)?;
         Ok(self
             .get_mut()?
             .decrypt(&user_id, media_type.into(), frame)
@@ -204,13 +212,52 @@ impl DaveSessionManager {
     #[napi]
     pub fn get_decrypt_stats(
         &self,
-        user_id: String,
+        user_id: Either<String, BigInt>,
         media_type: MediaType,
     ) -> Result<Option<DecryptStats>> {
+        let user_id = parse_user_id(user_id)?;
         Ok(self
             .get()?
             .decryptor_stats(&user_id, media_type.into())
             .map(DecryptStats::from))
+    }
+
+    #[napi]
+    pub fn get_last_epoch_authenticator(&self) -> Result<Buffer> {
+        Ok(self.get()?.session().last_epoch_authenticator().into())
+    }
+
+    /// Derives the identity fingerprint shared with `userId` off the main thread.
+    #[napi(ts_return_type = "Promise<Buffer>")]
+    pub fn get_pairwise_fingerprint(
+        &self,
+        version: u16,
+        user_id: Either<String, BigInt>,
+    ) -> Result<AsyncTask<FingerprintTask>> {
+        let user_id = parse_user_id(user_id)?;
+        let receiver = self
+            .get()?
+            .session()
+            .request_pairwise_fingerprint(version, &user_id)
+            .map_err(to_napi)?;
+        Ok(AsyncTask::new(FingerprintTask(receiver)))
+    }
+
+    /// Blocking form of `getPairwiseFingerprint`. It blocks the event loop while libdave
+    /// derives the fingerprint, so prefer the promise-returning method where you can.
+    #[napi]
+    pub fn get_pairwise_fingerprint_sync(
+        &self,
+        version: u16,
+        user_id: Either<String, BigInt>,
+    ) -> Result<Buffer> {
+        let user_id = parse_user_id(user_id)?;
+        let receiver = self
+            .get()?
+            .session()
+            .request_pairwise_fingerprint(version, &user_id)
+            .map_err(to_napi)?;
+        Ok(wait_fingerprint(&receiver)?.into())
     }
 
     /// Returns and clears the MLS failures reported since the last call.

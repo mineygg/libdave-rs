@@ -12,7 +12,7 @@ Creates a session. `authSessionId` is optional.
 
 ## Initialization and protocol
 
-### `init(version: number, groupId: string | bigint, selfUserId: string): void`
+### `init(version: number, groupId: string | bigint, selfUserId: string | bigint): void`
 
 Initializes the session for a voice-channel/group ID and local user ID.
 
@@ -34,11 +34,11 @@ Sets the MLS external-sender data.
 
 ## Recognized users
 
-### `addRecognizedUser(userId: string): void`
+### `addRecognizedUser(userId: string | bigint): void`
 
 Marks a user as connected/recognized. MLS messages naming users outside the recognized set are rejected.
 
-### `removeRecognizedUser(userId: string): void`
+### `removeRecognizedUser(userId: string | bigint): void`
 
 Removes a user from the recognized set.
 
@@ -78,7 +78,7 @@ interface WelcomeOutcome {
 
 Returns the marshalled key package.
 
-### `getKeyRatchet(userId: string): KeyRatchet | null`
+### `getKeyRatchet(userId: string | bigint): KeyRatchet | null`
 
 Returns the media key ratchet for a user when available. The underlying Rust operation may report an error, which is surfaced as a JavaScript exception.
 
@@ -86,9 +86,13 @@ Returns the media key ratchet for a user when available. The underlying Rust ope
 
 Returns the last epoch authenticator.
 
-### `getPairwiseFingerprint(version: number, userId: string): Promise<Buffer>`
+### `getPairwiseFingerprint(version: number, userId: string | bigint): Promise<Buffer>`
 
 Asynchronously derives the identity fingerprint shared with `userId`. The native task computes this away from the JavaScript main thread. It rejects if there is no MLS group or the user is unknown.
+
+### `getPairwiseFingerprintSync(version: number, userId: string | bigint): Buffer`
+
+Blocking form of `getPairwiseFingerprint`. It blocks the event loop while libdave derives the fingerprint, and throws in the same cases the promise rejects.
 
 ## MLS failures
 

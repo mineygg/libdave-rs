@@ -111,7 +111,7 @@ Derives the identity fingerprint shared with `user_id`. libdave computes it on a
 
 Blocking form of `get_pairwise_fingerprint`, with the GIL released while it waits. Use it where no event loop is running.
 
-> These identity methods exist on the Python manager. The Node.js manager does not expose them; use `Session` there.
+> The Node.js manager has the same identity methods under camelCase names.
 
 ## MLS failures
 

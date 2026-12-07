@@ -15,16 +15,16 @@ Bundles libdave **v1.3.0**. The pinned version is the `libdave` submodule in
 
 ## Choose your language
 
-|                 | Node.js                               | Python                          | Rust                                    |
-| --------------- | ------------------------------------- | ------------------------------- | --------------------------------------- |
-| Package         | [`@mineygg/libdave-rs`](https://www.npmjs.com/package/@mineygg/libdave-rs) | [`libdave-rs`](https://pypi.org/project/libdave-rs/) | [`libdave-rs`](https://crates.io/crates/libdave-rs) |
-| Install         | `npm install @mineygg/libdave-rs`     | `pip install libdave-rs`        | `cargo add libdave-rs`                  |
-| Import name     | `@mineygg/libdave-rs`                 | `libdave_rs`                    | `libdave_rs`                            |
-| Prebuilt binary | Yes, one package per platform         | Yes, one `abi3` wheel per platform | No, built from source by Cargo       |
-| Compiler needed | No                                    | No                              | Yes (Rust 1.88+, C++17, Perl, make)     |
-| Runtime         | Node.js 18 or newer                   | CPython 3.9 or newer            | Rust 1.88 or newer                      |
-| Naming          | `camelCase`                           | `snake_case`                    | `snake_case`                            |
-| Documentation   | [Node.js docs](https://github.com/mineygg/libdave-rs/tree/main/docs/node) | [Python docs](https://github.com/mineygg/libdave-rs/tree/main/docs/python) | [Rust docs](https://github.com/mineygg/libdave-rs/tree/main/docs/rust) |
+|                 | Node.js                                                                    | Python                                                                     | Rust                                                                   |
+| --------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Package         | [`@mineygg/libdave-rs`](https://www.npmjs.com/package/@mineygg/libdave-rs) | [`libdave-rs`](https://pypi.org/project/libdave-rs/)                       | [`libdave-rs`](https://crates.io/crates/libdave-rs)                    |
+| Install         | `npm install @mineygg/libdave-rs`                                          | `pip install libdave-rs`                                                   | `cargo add libdave-rs`                                                 |
+| Import name     | `@mineygg/libdave-rs`                                                      | `libdave_rs`                                                               | `libdave_rs`                                                           |
+| Prebuilt binary | Yes, one package per platform                                              | Yes, one `abi3` wheel per platform                                         | No, built from source by Cargo                                         |
+| Compiler needed | No                                                                         | No                                                                         | Yes (Rust 1.88+, C++17, Perl, make)                                    |
+| Runtime         | Node.js 18 or newer                                                        | CPython 3.9 or newer                                                       | Rust 1.88 or newer                                                     |
+| Naming          | `camelCase`                                                                | `snake_case`                                                               | `snake_case`                                                           |
+| Documentation   | [Node.js docs](https://github.com/mineygg/libdave-rs/tree/main/docs/node)  | [Python docs](https://github.com/mineygg/libdave-rs/tree/main/docs/python) | [Rust docs](https://github.com/mineygg/libdave-rs/tree/main/docs/rust) |
 
 **[Read the full documentation](https://github.com/mineygg/libdave-rs/tree/main/docs)**:
 each language has a getting-started guide, an API reference and integration
@@ -85,7 +85,7 @@ ported from Node.js keeps its class name. The lower-level `Session`,
 `Encryptor`, `Decryptor` and `KeyRatchet` classes are also available. The
 package ships type stubs. `scripts/check-parity.py` fails CI if anything
 Node.js exports is missing from Python. See
-[crates/libdave-py](crates/libdave-py) for Python-specific notes.
+[the Python package README](https://github.com/mineygg/libdave-rs/tree/main/crates/libdave-py) for Python-specific notes.
 
 ### Rust
 
@@ -152,15 +152,15 @@ Builds from source with Rust 1.88 or newer, a C++17 compiler, and Perl and
 
 ## Layout
 
-| Path                                   | What it is                                              |
-| -------------------------------------- | ------------------------------------------------------- |
-| `crates/libdave-sys`                   | `libdave-rs-sys`: raw FFI over libdave, builds the C++  |
-| `crates/libdave`                       | `libdave-rs`: the safe Rust crate                       |
-| `crates/libdave-node`                  | Node-API layer ([napi-rs](https://napi.rs))             |
-| `crates/libdave-py`                    | Python layer ([PyO3](https://pyo3.rs), built with maturin) and its tests |
-| `src/`                                 | TypeScript entry point, bundled with tsup (ESM and CJS) |
-| `npm/`                                 | One small npm package per platform                      |
-| `docs/`                                | Documentation for each language                         |
+| Path                  | What it is                                                               |
+| --------------------- | ------------------------------------------------------------------------ |
+| `crates/libdave-sys`  | `libdave-rs-sys`: raw FFI over libdave, builds the C++                   |
+| `crates/libdave`      | `libdave-rs`: the safe Rust crate                                        |
+| `crates/libdave-node` | Node-API layer ([napi-rs](https://napi.rs))                              |
+| `crates/libdave-py`   | Python layer ([PyO3](https://pyo3.rs), built with maturin) and its tests |
+| `src/`                | TypeScript entry point, bundled with tsup (ESM and CJS)                  |
+| `npm/`                | One small npm package per platform                                       |
+| `docs/`               | Documentation for each language                                          |
 
 ## Development
 

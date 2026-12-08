@@ -173,7 +173,7 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "libdave-node"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "libdave-rs",
  "napi",
@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "libdave-py"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "libdave-rs",
  "pyo3",
@@ -191,14 +191,14 @@ dependencies = [
 
 [[package]]
 name = "libdave-rs"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "libdave-rs-sys",
 ]
 
 [[package]]
 name = "libdave-rs-sys"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "cc",
  "openssl-sys",

@@ -1,6 +1,6 @@
 {
   "name": "@mineygg-core/libdave-rs-win32-arm64-msvc",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "cpu": [
     "arm64"
   ],

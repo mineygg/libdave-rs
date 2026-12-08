@@ -8,6 +8,8 @@ The Node.js, Python and Rust packages are released together and share one versio
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
 ### Added
 
 - Node.js: `DaveSessionManager` now has `getLastEpochAuthenticator()`, `getPairwiseFingerprint()`
@@ -87,7 +89,8 @@ The Node.js, Python and Rust packages are released together and share one versio
 The 0.1.x releases also cover the first Node-API package, the `libdave-rs` and
 `libdave-rs-sys` crates, libdave 1.3.0, and third-party license notices in every package.
 
-[Unreleased]: https://github.com/mineygg/libdave-rs/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/mineygg/libdave-rs/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/mineygg/libdave-rs/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/mineygg/libdave-rs/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/mineygg/libdave-rs/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/mineygg/libdave-rs/compare/v0.2.0...v0.3.0
